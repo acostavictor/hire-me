@@ -22,6 +22,9 @@ for their own I-9 verification after hiring.
 | `index.html` | App shell (header, nav, footer). Served as the entry point. |
 | `styles.css` | Mobile-first styles: dark navy + safety orange. |
 | `app.js` | The whole app: hash routing, all 9 pages, localStorage persistence, seed data. |
+| `jobs.json` | Real job listings from Adzuna, written daily by the GitHub Action. Generated, not hand-edited. |
+| `scripts/fetch-jobs.mjs` | The Adzuna fetch script: calls the API for 14 trades, normalizes results, writes `jobs.json`. |
+| `.github/workflows/fetch-jobs.yml` | Daily workflow that runs the fetch script and commits `jobs.json` when it changes. |
 | `app-prompt.md` | The original product spec this was built from. |
 
 The app name lives in **one place**: `APP_NAME` at the top of `app.js`.
@@ -66,6 +69,39 @@ Ships with 12 sample workers, 3 sample subcontractors, 8 sample jobs, plus
 sample applications, a message thread, and a review — all labeled `Sample`.
 The Admin panel (`Admin → Sample Data`) deletes all of it in one click.
 Deleting sample data also removes the three demo accounts above.
+
+## Real job listings
+
+The job board also shows real US construction listings from Adzuna, a job
+aggregator that pools postings from employer sites and job boards. External
+listings are marked "External posting via Adzuna" and apply on Adzuna, not
+in HireMe. They are never saved in the browser and never appear in the
+admin panel.
+
+There is no direct Indeed feed. Indeed offers no public API and blocks
+scraping, so Indeed listings cannot be pulled directly. Many of the same
+postings appear through Adzuna.
+
+How it works: a GitHub Action runs once a day, calls the Adzuna API for 14
+trades (carpenter, framer, painter, electrician, plumber, welder, drywall,
+roofer, concrete, heavy equipment, mason, laborer, HVAC, ironworker), and
+writes `jobs.json` at the repo root. The app loads `jobs.json` on startup
+and merges the listings into the board. If `jobs.json` is missing, the
+board falls back to local and sample jobs.
+
+To turn it on:
+
+1. Sign up free at https://developer.adzuna.com (about 2 minutes, no
+   credit card) and copy your app ID and API key.
+2. In the repo, go to Settings, then Secrets and variables, then Actions,
+   and add two repository secrets: `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`.
+3. Go to the Actions tab, open "Fetch real jobs from Adzuna", and choose
+   Run workflow. The first run writes `jobs.json`. After that it updates
+   daily on its own.
+
+Adzuna salaries are annual amounts, so the app shows them as listed (for
+example "$52,000 - $65,000/yr") and never presents an annual salary as an
+hourly rate.
 
 ## Data & privacy
 

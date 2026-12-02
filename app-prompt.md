@@ -44,6 +44,13 @@ MATCHING AND SEARCH (Indeed-style)
 - Results show the key facts at a glance: trade, location, rate, availability, certifications, work-authorized badge.
 - Workers can set job alerts by trade and location.
 
+REAL JOB LISTINGS (Adzuna)
+- The job board also shows real US construction listings from Adzuna, a job aggregator. A daily job fetches them through the Adzuna API and saves them to jobs.json. The app loads jobs.json on startup and merges the listings into the board.
+- Mark external listings clearly ("External posting via Adzuna"). Their detail page shows an "Apply on Adzuna" button that opens the Adzuna posting in a new tab. Never route an external application through the in-app apply flow, and never save external listings in the app database.
+- There is no direct Indeed feed (Indeed offers no public API and blocks scraping). Many of the same postings appear through Adzuna.
+- Adzuna salaries are annual amounts. Show them as listed (for example "$52,000 - $65,000/yr") and never present an annual salary as an hourly rate.
+- If jobs.json is missing or fails to load, the board falls back to local and sample jobs with no error shown.
+
 MESSAGING AND HIRING
 - In-app messaging between a subcontractor and a worker about a specific job.
 - Application status tracking for both sides: applied, viewed, shortlisted, hired, declined.
@@ -77,3 +84,7 @@ WHAT NOT TO BUILD IN V1
 SUCCESS CHECK
 When you are done, I should be able to: create a worker profile with a trade, an OSHA 30 cert with an expiry date, and the work authorization attestation; create a subcontractor account and post a painter job in Orlando; search for painters near Orlando and see the work-authorized badge; apply to the job as the worker; and see the application in the employer dashboard.
 ```
+
+## Real job listings (added Dec 2, 2026)
+
+The prompt above now includes the Adzuna integration: a GitHub Action fetches real US construction listings daily into jobs.json, and the app merges them into the job board with an external badge and an Apply on Adzuna button. Setup needs a free Adzuna account and two repo secrets, see the README.

@@ -330,8 +330,44 @@ function login(email, password) {
 }
 function logout() { session = null; store.set(LS_SESSION, null); }
 function findUser(id) { return db.users.find(function (u) { return u.id === id; }); }
-function findJob(id) { return db.jobs.find(function (j) { return j.id === id; }); }
+function findJob(id) {
+  var j = db.jobs.find(function (x) { return x.id === id; });
+  if (j) return j;
+  return externalJobs.find(function (x) { return x.id === id; }) || null;
+}
 function employerOf(job) { return findUser(job.employerId); }
+
+/* ---------------- external jobs (real listings via jobs.json) ---------------- */
+/* Real listings are fetched once a day by a GitHub Action (Adzuna API) into
+   jobs.json at the repo root. They live only in memory, never in
+   localStorage, so they are never saved as user data and the admin
+   sample-data tools can never delete them. If jobs.json is missing or the
+   fetch fails, the board falls back to local and sample jobs silently. */
+var externalJobs = [];
+function isValidExternalJob(j) {
+  return !!(j && typeof j.id === 'string' && typeof j.title === 'string' &&
+    typeof j.applyUrl === 'string' && j.external === true);
+}
+function setExternalJobs(list) {
+  if (!Array.isArray(list)) return;
+  externalJobs = list.filter(isValidExternalJob).slice(0, 300);
+}
+function getExternalJobs() { return externalJobs; }
+function loadExternalJobs() {
+  if (typeof fetch === 'undefined') return;
+  fetch('jobs.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('no jobs file'); return r.json(); })
+    .then(function (data) {
+      if (!data || !Array.isArray(data.jobs)) return;
+      var before = externalJobs.length;
+      setExternalJobs(data.jobs);
+      if (externalJobs.length !== before) {
+        var r = parseHash();
+        if (!r.segs.length || r.segs[0] === 'jobs') render();
+      }
+    })
+    .catch(function () { /* no jobs.json yet: local jobs only, no error shown */ });
+}
 
 /* ---------------- language ---------------- */
 var lang = store.get(LS_LANG, 'en');
@@ -339,17 +375,28 @@ if (I18N[lang] === undefined) lang = 'en';
 function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
 
 /* ---------------- search logic (pure, testable) ---------------- */
+/* Minimum-pay filter. Local jobs have an hourly payRate. External jobs
+   only have the salary as listed, usually annual, so the filter uses a
+   rough annual-to-hourly estimate (salary / 2080) for filtering only.
+   The app never shows that estimate as an hourly rate. A job with no pay
+   info passes the filter, since its pay is unknown, not below the minimum. */
+function payMeetsMin(j, minPay) {
+  if (typeof j.payRate === 'number' && j.payRate > 0) return j.payRate >= minPay;
+  if (j.salaryType === 'annual' && typeof j.salaryMin === 'number') return (j.salaryMin / 2080) >= minPay;
+  if (j.salaryType === 'hourly' && typeof j.salaryMin === 'number') return j.salaryMin >= minPay;
+  return true;
+}
 function searchJobs(f) {
   f = f || {};
-  return db.jobs.filter(function (j) {
+  return db.jobs.concat(externalJobs).filter(function (j) {
     if (f.status && j.status !== f.status) return false;
     if (f.trade && j.trade !== f.trade) return false;
     if (f.keyword) {
-      var hay = (j.title + ' ' + j.description + ' ' + j.trade + ' ' + j.city).toLowerCase();
+      var hay = (j.title + ' ' + j.description + ' ' + j.trade + ' ' + j.city + ' ' + (j.company || '')).toLowerCase();
       if (hay.indexOf(f.keyword.toLowerCase()) === -1) return false;
     }
     if (f.location && !withinRadius(j.city, f.location, f.radius)) return false;
-    if (f.minPay && j.payRate < Number(f.minPay)) return false;
+    if (f.minPay && !payMeetsMin(j, Number(f.minPay))) return false;
     if (f.authOnly && !j.authRequired) return false;
     return true;
   }).sort(function (a, b) { return b.createdAt < a.createdAt ? -1 : 1; });
@@ -411,6 +458,7 @@ function createJob(employerId, data) {
 function applyToJob(jobId, workerId, message) {
   var job = findJob(jobId);
   if (!job) return { error: 'Job not found.' };
+  if (job.external) return { error: 'This is an external posting. Apply on Adzuna instead.' };
   if (job.status !== 'open') return { error: 'This job is no longer open.' };
   if (db.applications.some(function (a) { return a.jobId === jobId && a.workerId === workerId; })) {
     return { error: 'You already applied to this job.' };
@@ -572,13 +620,30 @@ function tradeOptions(sel) {
 function cityOptions() {
   return Object.keys(CITIES).map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
 }
+/* Pay as shown on cards and the detail page. Local jobs have an hourly
+   payRate. External jobs only have the salary as listed on Adzuna, usually
+   annual, so show that figure with /yr and never as an hourly rate. */
+function payDisplay(j) {
+  if (!j.external) return money(j.payRate) + '/hr';
+  var unit = j.salaryType === 'annual' ? '/yr' : (j.salaryType === 'hourly' ? '/hr' : '');
+  if (typeof j.salaryMin === 'number' && typeof j.salaryMax === 'number' && j.salaryMax > j.salaryMin) {
+    return money(j.salaryMin) + ' - ' + money(j.salaryMax) + unit;
+  }
+  if (typeof j.salaryMin === 'number' && j.salaryMin > 0) return 'From ' + money(j.salaryMin) + unit;
+  if (typeof j.salaryMax === 'number' && j.salaryMax > 0) return 'Up to ' + money(j.salaryMax) + unit;
+  return 'Pay not listed';
+}
 function jobCard(j) {
   var e = employerOf(j);
+  var company = j.external ? (j.company || '') : (e ? e.company : '');
+  var meta = '<span>' + esc(j.trade) + '</span><span>' + esc(j.city) + ', ' + esc(j.state) + '</span>';
+  if (j.startDate) meta += '<span>Starts ' + esc(fmtDate(j.startDate)) + '</span>';
+  if (j.workersNeeded) meta += '<span>' + j.workersNeeded + ' worker' + (j.workersNeeded > 1 ? 's' : '') + ' needed</span>';
   return '<article class="card"><h3><a href="#/jobs/' + j.id + '">' + esc(j.title) + '</a></h3>' +
-    '<div class="job-meta"><span>' + esc(j.trade) + '</span><span>' + esc(j.city) + ', ' + esc(j.state) + '</span>' +
-    '<span>Starts ' + esc(fmtDate(j.startDate)) + '</span><span>' + j.workersNeeded + ' worker' + (j.workersNeeded > 1 ? 's' : '') + ' needed</span></div>' +
-    '<p class="muted">' + esc(e ? e.company : '') + ' · ' + esc(j.duration) + '</p>' +
-    '<p><span class="pay">' + money(j.payRate) + '/hr</span> ' + statusBadge(j.status) +
+    '<div class="job-meta">' + meta + '</div>' +
+    '<p class="muted">' + esc(company) + (j.duration ? ' · ' + esc(j.duration) : '') + '</p>' +
+    '<p><span class="pay">' + esc(payDisplay(j)) + '</span> ' + statusBadge(j.status) +
+    (j.external ? ' <span class="badge external">External posting via Adzuna</span>' : '') +
     (j.authRequired ? ' <span class="badge navy">Work authorization required</span>' : '') + '</p>' +
     '<p>' + esc(j.description.slice(0, 160)) + '…</p>' +
     '<a class="btn small" href="#/jobs/' + j.id + '">View job</a></article>';
@@ -637,7 +702,8 @@ function viewJobs() {
     '</div><div class="actions-row"><button class="btn" type="submit">Apply filters</button>' +
     '<button class="btn ghost" type="button" onclick="App.clearJobFilters()">Clear</button></div></form>' +
     '<p class="muted">' + results.length + ' job' + (results.length === 1 ? '' : 's') + ' found</p>' +
-    (results.length ? results.map(jobCard).join('') : '<p class="empty">No jobs match these filters. Try widening the distance or clearing the trade.</p>');
+    (results.length ? results.map(jobCard).join('') : '<p class="empty">No jobs match these filters. Try widening the distance or clearing the trade.</p>') +
+    (externalJobs.length ? '<p class="muted small">Real listings on this board come from <a href="https://www.adzuna.com" target="_blank" rel="noopener">Adzuna</a>. External postings are marked and apply on Adzuna.</p>' : '');
 }
 
 function viewJobDetail(id) {
@@ -646,23 +712,36 @@ function viewJobDetail(id) {
   var e = employerOf(j);
   var u = currentUser();
   var r = e ? avgRating(e.id) : null;
+  var meta = '<span>' + esc(j.trade) + '</span><span>' + esc(j.city) + ', ' + esc(j.state) + ' ' + esc(j.zip) + '</span>';
+  if (j.startDate) meta += '<span>Starts ' + esc(fmtDate(j.startDate)) + '</span>';
+  if (j.duration) meta += '<span>' + esc(j.duration) + '</span>';
   var html = '<p><a href="#/jobs">&larr; Back to jobs</a></p><div class="card">' +
     '<h1>' + esc(j.title) + '</h1>' +
-    '<div class="job-meta"><span>' + esc(j.trade) + '</span><span>' + esc(j.city) + ', ' + esc(j.state) + ' ' + esc(j.zip) + '</span>' +
-    '<span>Starts ' + esc(fmtDate(j.startDate)) + '</span><span>' + esc(j.duration) + '</span></div>' +
-    '<p><span class="pay">' + money(j.payRate) + '/hr</span> ' + statusBadge(j.status) +
-    ' <span class="badge navy">' + j.workersNeeded + ' worker' + (j.workersNeeded > 1 ? 's' : '') + ' needed</span>' +
+    '<div class="job-meta">' + meta + '</div>' +
+    '<p><span class="pay">' + esc(payDisplay(j)) + '</span> ' + statusBadge(j.status) +
+    (j.external ? ' <span class="badge external">External posting via Adzuna</span>' : '') +
+    (j.workersNeeded ? ' <span class="badge navy">' + j.workersNeeded + ' worker' + (j.workersNeeded > 1 ? 's' : '') + ' needed</span>' : '') +
     (j.authRequired ? ' <span class="badge navy">Work authorization required</span>' : '') + '</p>' +
-    '<h3>About this job</h3><p>' + esc(j.description) + '</p>';
+    (j.external && j.salaryNote ? '<p class="muted small">' + esc(j.salaryNote) + '</p>' : '') +
+    '<h3>About this job</h3><p>' + esc(j.description) + '</p>' +
+    (j.external && j.descriptionTruncated ? '<p class="muted small">Short summary from Adzuna. See the full posting on Adzuna for details.</p>' : '');
   if (j.certsRequired && j.certsRequired.length) {
     html += '<h3>Required certifications</h3><p>' + j.certsRequired.map(function (c) { return '<span class="badge navy">' + esc(c) + '</span>'; }).join(' ') + '</p>';
   } else {
     html += '<p class="muted">No certifications required for this job.</p>';
   }
-  html += '<h3>Posted by</h3><p><strong>' + esc(e ? e.company : 'Unknown company') + '</strong>' +
+  html += '<h3>Posted by</h3><p><strong>' + esc(j.external ? (j.company || 'Employer not listed') : (e ? e.company : 'Unknown company')) + '</strong>' +
     (e ? ' · ' + esc(e.city) + ', ' + esc(e.state) : '') +
     (r ? ' · <span class="stars">' + stars(r.avg) + '</span> ' + r.avg + ' (' + r.count + ' reviews)' : '') + '</p>' +
     (e && e.about ? '<p class="muted">' + esc(e.about) + '</p>' : '') + '</div>';
+
+  if (j.external) {
+    html += '<div class="card"><h3>Apply to this job</h3>' +
+      '<p>This is an external posting from Adzuna. You apply on their site, not in HireMe, and your HireMe profile is not sent.</p>' +
+      '<p><a class="btn" href="' + esc(j.applyUrl) + '" target="_blank" rel="noopener">Apply on Adzuna</a></p>' +
+      '<p class="muted small">Opens Adzuna in a new tab.</p></div>';
+    return html;
+  }
 
   if (!u) {
     html += '<div class="notice info">Sign in as a worker to apply to this job. New here? Create a free worker profile.</div>' +
@@ -1386,7 +1465,7 @@ var App = {
   },
   setJobStatus: function (jobId, status) {
     var j = findJob(jobId);
-    if (!j) return;
+    if (!j || j.external) return;
     j.status = status; saveDB();
     setFlash('Job marked as ' + status + '.', 'success');
     render();
@@ -1496,6 +1575,7 @@ function init() {
   applyBranding();
   renderChrome();
   render();
+  loadExternalJobs();
   window.addEventListener('hashchange', render);
 }
 init();
@@ -1507,6 +1587,8 @@ if (typeof module !== 'undefined' && module.exports) {
     createUser: createUser, createJob: createJob, applyToJob: applyToJob,
     searchJobs: searchJobs, searchWorkers: searchWorkers, seedDB: seedDB,
     deleteSampleData: deleteSampleData, hashPw: hashPw, certStatus: certStatus,
+    jobCard: jobCard, viewJobDetail: viewJobDetail, payDisplay: payDisplay,
+    setExternalJobs: setExternalJobs, getExternalJobs: getExternalJobs,
     getDB: function () { return db; },
     resetDB: function () { db = seedDB(); saveDB(); return db; },
     login: login
