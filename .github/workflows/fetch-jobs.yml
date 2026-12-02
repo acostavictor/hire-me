@@ -1,0 +1,39 @@
+# Fetch real US construction job listings from Adzuna and commit jobs.json.
+# Runs once a day and on manual dispatch. The Adzuna credentials live only
+# in repo secrets (ADZUNA_APP_ID and ADZUNA_APP_KEY). Without them the
+# script logs a message and writes nothing, so this run commits nothing.
+name: Fetch real jobs from Adzuna
+
+on:
+  schedule:
+    # Daily at 13:00 UTC, which is 8:00 AM Eastern (9:00 AM in daylight time).
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch jobs from Adzuna
+        env:
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+        run: node scripts/fetch-jobs.mjs
+      - name: Commit jobs.json if it changed
+        run: |
+          if git status --porcelain jobs.json | grep -q .; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add jobs.json
+            git commit -m "Update real job listings from Adzuna"
+            git push
+          else
+            echo "No changes to jobs.json"
+          fi
