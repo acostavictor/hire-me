@@ -1,0 +1,94 @@
+# HireMe — Construction Staffing App (v1 prototype)
+
+An Indeed-style web app that connects construction subcontractors with
+workers: carpenters, framers, painters, drywall installers, electricians,
+plumbers, roofers, masons, ironworkers, heavy equipment operators, and more.
+
+Workers build a profile with their trade, experience, pay, and a catalog of
+training and certifications (OSHA 10/30, fall protection, scaffolding,
+forklift, CPR, trade licenses, and more, with expiry dates). They confirm
+they are legally authorized to work in the US with one checkbox.
+Subcontractors post jobs, search workers, shortlist, message, and hire.
+
+**Compliance rule, built into the app:** work authorization is a
+self-attestation checkbox only. HireMe never collects Social Security
+numbers, passport numbers, or ID document uploads. Employers are responsible
+for their own I-9 verification after hiring.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `index.html` | App shell (header, nav, footer). Served as the entry point. |
+| `styles.css` | Mobile-first styles: dark navy + safety orange. |
+| `app.js` | The whole app: hash routing, all 9 pages, localStorage persistence, seed data. |
+| `app-prompt.md` | The original product spec this was built from. |
+
+The app name lives in **one place**: `APP_NAME` at the top of `app.js`.
+Change that constant to rename the app everywhere (title, header, footer,
+welcome messages).
+
+## Run it locally
+
+No build step, no backend. Any static server works:
+
+```bash
+cd construction-staffing-app
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+Or open `index.html` directly in a browser (all features work from
+`file://` except nothing — localStorage works fine from file URLs in most
+browsers, but a local server is the reliable way).
+
+## Demo accounts (password for all three: `demo1234`)
+
+- **Worker** — `worker@demo.com` (Elena Rodriguez, painter, Kissimmee)
+- **Subcontractor** — `employer@demo.com` (Mike Rivera, Orlando Build Group)
+- **Admin** — `admin@demo.com`
+
+## Pages
+
+1. Home — trade + location search, popular trades, how it works, recent jobs
+2. Job board — keyword, trade, location/radius, minimum pay, authorization filters
+3. Job detail — full description, required certifications, apply flow
+4. Worker directory — searchable by trade, location, certification, availability, experience
+5. Worker profile — training catalog with Valid / Expiring soon / Expired badges, work-authorized badge, work history, references (employers only), reviews
+6. Worker dashboard — applications, edit profile, training, job alerts, reviews
+7. Employer dashboard — my jobs, applicants (shortlist / hire / decline), saved workers, company profile
+8. Sign up / login — separate worker and subcontractor flows
+9. Admin panel — overview stats, users, jobs, sample-data management
+
+## Sample data
+
+Ships with 12 sample workers, 3 sample subcontractors, 8 sample jobs, plus
+sample applications, a message thread, and a review — all labeled `Sample`.
+The Admin panel (`Admin → Sample Data`) deletes all of it in one click.
+Deleting sample data also removes the three demo accounts above.
+
+## Data & privacy
+
+All data lives in the browser's localStorage (`staffing_app_v1` key). There
+is no server, no tracking, and no data leaves the device. Clearing browser
+data resets the app to the seed data.
+
+## Deploy to GitHub Pages
+
+1. Create the repo `hire-me` (private) and push these files to the repo root
+   (`index.html` must be at the root).
+2. Repo → Settings → Pages → Source: **Deploy from a branch**, Branch:
+   `main`, Folder: `/ (root)`.
+3. The site goes live at `https://<username>.github.io/hire-me/`.
+
+Note: GitHub Pages on a **private** repo requires a paid GitHub plan
+(Pro / Team / Enterprise). On a free plan, Pages only works on public repos —
+either upgrade, make the repo public, or host the static files elsewhere
+(Netlify, Cloudflare Pages, and Vercel all serve static sites from a private
+repo for free).
+
+## What v1 does NOT do (by design)
+
+No payments, no payroll, no background checks, no ID document uploads, no
+public resume download, no real email. Passwords use a demo-grade hash —
+this is a prototype, not production auth.
