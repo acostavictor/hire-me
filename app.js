@@ -80,7 +80,7 @@ function todayISO() { return new Date().toISOString().slice(0, 10); }
 function fmtDate(iso) {
   if (!iso) return '—';
   var d = new Date(iso + 'T12:00:00');
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 function money(n) { return '$' + Number(n).toLocaleString('en-US'); }
 function haversineMi(a, b) {
@@ -417,14 +417,24 @@ var SPANISH_TEXT = {
   'What should a supervisor do when a hazard is reported?': '¿Qué debe hacer un supervisor cuando se informa de un peligro?',
   'Make sure workers are protected, arrange for the hazard to be addressed, and follow up using site procedures.': 'Asegurar que los trabajadores estén protegidos, gestionar la corrección del peligro y dar seguimiento según los procedimientos de la obra.'
 };
+if (typeof window !== 'undefined' && window.HIREME_ES) Object.assign(SPANISH_TEXT, window.HIREME_ES);
 function translateLearningText(root) {
   if (lang !== 'es') return;
   var walker = document.createTreeWalker(root, 4);
   var node;
   while ((node = walker.nextNode())) {
     var text = node.nodeValue, trimmed = text.trim();
-    if (SPANISH_TEXT[trimmed]) node.nodeValue = text.replace(trimmed, SPANISH_TEXT[trimmed]);
+    if (SPANISH_TEXT[trimmed]) {
+      if (node.parentElement && node.parentElement.tagName === 'OPTION' && !node.parentElement.hasAttribute('value')) node.parentElement.value = trimmed;
+      node.nodeValue = text.replace(trimmed, SPANISH_TEXT[trimmed]);
+    }
   }
+  root.querySelectorAll('[placeholder],[aria-label]').forEach(function (el) {
+    ['placeholder', 'aria-label'].forEach(function (attr) {
+      var value = el.getAttribute(attr);
+      if (value && SPANISH_TEXT[value]) el.setAttribute(attr, SPANISH_TEXT[value]);
+    });
+  });
 }
 
 /* ---------------- search logic (pure, testable) ---------------- */
@@ -613,6 +623,11 @@ function renderChrome() {
     lt.setAttribute('aria-label', lang === 'en' ? 'Cambiar a español' : 'Switch to English');
   }
   document.documentElement.lang = lang;
+  document.querySelector('.skip-link').textContent = lang === 'es' ? 'Ir al contenido' : 'Skip to content';
+  document.querySelector('.mainnav').setAttribute('aria-label', lang === 'es' ? 'Navegación principal' : 'Main navigation');
+  document.querySelector('footer .container').innerHTML = lang === 'es'
+    ? '<p><strong>' + esc(APP_NAME) + '</strong> — un mercado laboral para los oficios de la construcción.</p><p>La autorización laboral es una declaración del trabajador. Los empleadores deben realizar su propia verificación I-9 después de contratar. ' + esc(APP_NAME) + ' nunca recopila números de Seguro Social, números de pasaporte ni documentos de identidad.</p><p class="small">Prototipo: los datos se guardan solo en este navegador. Sin pagos ni verificaciones de antecedentes.</p>'
+    : '<p><strong>' + esc(APP_NAME) + '</strong> — a job marketplace for the construction trades.</p><p>Work authorization is a worker’s own statement. Employers must complete their own I-9 verification after hiring. ' + esc(APP_NAME) + ' never collects Social Security numbers, passport numbers, or ID documents.</p><p class="small">Prototype: data is stored only in this browser. No payments or background checks.</p>';
 }
 
 function render() {
@@ -641,7 +656,7 @@ function render() {
   document.getElementById('app').innerHTML =
     '<div class="prototype-banner" role="note">' + (lang === 'es' ? 'Prototipo: los datos se guardan solo en este dispositivo y no se comparten. La navegación y partes de la página principal están en español; las demás páginas están en inglés.' : 'Prototype: accounts, jobs and messages stay on this device and are not shared with other people.') + '</div>' +
     (flash ? '<div class="notice ' + flash.type + '" role="status">' + esc(flash.msg) + '</div>' : '') + html;
-  if (segs[0] === 'learn' || segs[0] === 'dashboard') translateLearningText(document.getElementById('app'));
+  translateLearningText(document.getElementById('app'));
   flash = null;
   if (typeof window !== 'undefined') window.scrollTo(0, 0);
 }
@@ -1406,6 +1421,7 @@ function findOrCreateThread(jobId, workerId, employerId) {
 }
 
 var App = {
+  toggleLang: function () { App.setLang(lang === 'en' ? 'es' : 'en'); },
   markVideo: function () {
     var u = currentUser();
     if (!requireRole(u, 'worker')) return;
@@ -1764,7 +1780,8 @@ if (typeof module !== 'undefined' && module.exports) {
     resetDB: function () { db = seedDB(); saveDB(); return db; },
     login: login, canViewJob: canViewJob, canViewWorker: canViewWorker,
     learningQuiz: App.learningQuiz, learningBadge: learningBadge, viewLearning: viewLearning,
-    markVideo: App.markVideo, videoBadge: videoBadge, setLang: App.setLang, spanishText: SPANISH_TEXT
+    markVideo: App.markVideo, videoBadge: videoBadge, setLang: App.setLang,
+    toggleLang: App.toggleLang, getLang: function () { return lang; }, spanishText: SPANISH_TEXT
   };
 }
 })();

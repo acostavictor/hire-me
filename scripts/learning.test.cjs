@@ -51,3 +51,11 @@ test('Spanish learning translations and badge labels are available', () => {
   assert.match(app.videoBadge({ watchedVideos: { leadingEdge: '2026-01-01' } }, false), /Primer video/);
   app.setLang('en');
 });
+
+test('language toggle switches in both directions', () => {
+  app.setLang('en');
+  app.toggleLang();
+  assert.equal(app.getLang(), 'es');
+  app.toggleLang();
+  assert.equal(app.getLang(), 'en');
+});
