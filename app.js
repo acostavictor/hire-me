@@ -535,9 +535,10 @@ function renderChrome() {
   var authArea = document.getElementById('authArea');
   var r = parseHash();
   var cur = r.segs[0] || '';
-  var links = [
-    ['#/', t('home'), ''], ['#/jobs', t('jobs'), 'jobs'], ['#/workers', t('workers'), 'workers'], ['#/learn', lang === 'es' ? 'Aprender' : 'Free learning', 'learn']
-  ];
+  var links = [['#/', t('home'), '']];
+  if (!u || u.role !== 'employer') links.push(['#/jobs', t('jobs'), 'jobs']);
+  if (!u || u.role !== 'worker') links.push(['#/workers', t('workers'), 'workers']);
+  links.push(['#/learn', lang === 'es' ? 'Aprender' : 'Free learning', 'learn']);
   if (u && u.role === 'worker') links.push(['#/dashboard', t('dashboard'), 'dashboard']);
   if (u && u.role === 'employer') links.push(['#/employer', t('dashboard'), 'employer']);
   if (u && u.role === 'admin') links.push(['#/admin', t('admin'), 'admin']);
@@ -570,10 +571,10 @@ function render() {
   var u = currentUser();
   var html = '';
   if (segs.length === 0) html = viewHome();
-  else if (segs[0] === 'jobs' && segs[1]) html = viewJobDetail(segs[1]);
-  else if (segs[0] === 'jobs') html = viewJobs();
-  else if (segs[0] === 'workers' && segs[1]) html = viewWorkerProfile(segs[1]);
-  else if (segs[0] === 'workers') html = viewWorkers();
+  else if (segs[0] === 'jobs' && segs[1]) html = canViewJob(u, findJob(segs[1])) ? viewJobDetail(segs[1]) : roleRestriction('jobs');
+  else if (segs[0] === 'jobs') html = u && u.role === 'employer' ? roleRestriction('jobs') : viewJobs();
+  else if (segs[0] === 'workers' && segs[1]) html = canViewWorker(u, segs[1]) ? viewWorkerProfile(segs[1]) : roleRestriction('workers');
+  else if (segs[0] === 'workers') html = u && u.role === 'worker' ? roleRestriction('workers') : viewWorkers();
   else if (segs[0] === 'learn') html = viewLearning();
   else if (segs[0] === 'dashboard') html = requireRole(u, 'worker') ? viewWorkerDashboard(q.tab || ui.wTab) : viewLogin('Please sign in as a worker to see your dashboard.');
   else if (segs[0] === 'employer' && segs[1] === 'new') html = requireRole(u, 'employer') ? viewPostJob() : viewLogin('Please sign in as a subcontractor to post a job.');
@@ -589,6 +590,18 @@ function render() {
     (flash ? '<div class="notice ' + flash.type + '" role="status">' + esc(flash.msg) + '</div>' : '') + html;
   flash = null;
   if (typeof window !== 'undefined') window.scrollTo(0, 0);
+}
+
+function canViewJob(user, job) {
+  return !user || user.role !== 'employer' || !!(job && !job.external && job.employerId === user.id);
+}
+function canViewWorker(user, workerId) {
+  return !user || user.role !== 'worker' || user.id === workerId;
+}
+function roleRestriction(section) {
+  return section === 'jobs'
+    ? '<div class="card"><h1>Find workers</h1><p>Employer accounts search for workers. You can manage your own job posts in your dashboard.</p><p><a class="btn" href="#/workers">Find workers</a> <a class="btn ghost" href="#/employer">My dashboard</a></p></div>'
+    : '<div class="card"><h1>Find jobs</h1><p>Worker accounts search for jobs and can view their own profile.</p><p><a class="btn" href="#/jobs">Find jobs</a> <a class="btn ghost" href="#/dashboard">My dashboard</a></p></div>';
 }
 
 /* Free learning is an awareness activity, not verified training. */
@@ -685,6 +698,11 @@ function workerCard(u) {
 
 /* ---------------- home ---------------- */
 function viewHome() {
+  var user = currentUser();
+  if (user && user.role === 'employer') {
+    return '<section class="hero"><h1>Find the right crew for your next job.</h1><p>Search workers by trade and location, or manage your job posts.</p><div class="actions-row"><a class="btn" href="#/workers">Find workers</a><a class="btn ghost" href="#/employer/new">Post a job</a></div></section>' +
+      '<div class="card"><h2>Your hiring dashboard</h2><p>Review applicants, saved workers, and your job posts in one place.</p><a class="btn secondary" href="#/employer">Open dashboard</a></div>';
+  }
   var open = searchJobs({ status: 'open' }).slice(0, 4);
   var chips = TRADES.slice(0, 8).map(function (x) {
     return '<a class="chip" href="#/jobs" onclick="App.chipSearch(event,\'' + x.replace(/'/g, "\\'") + '\')">' + esc(x) + '</a>';
@@ -706,7 +724,7 @@ function viewHome() {
     '<div class="card"><h3>3. Message and hire</h3><p>Apply, shortlist, message, and hire in one place. Both sides can leave a rating after the job.</p></div></div>' +
     '<h2>' + esc(t('recentJobs')) + '</h2>' +
     (open.length ? open.map(jobCard).join('') : '<p class="empty">No open jobs right now.</p>') +
-    '<p><a class="btn secondary" href="#/jobs">See all jobs</a> &nbsp; <a class="btn ghost" href="#/workers">Browse workers</a></p>';
+    '<p><a class="btn secondary" href="#/jobs">See all jobs</a>' + (!user || user.role !== 'worker' ? ' &nbsp; <a class="btn ghost" href="#/workers">Browse workers</a>' : '') + '</p>';
 }
 
 /* ---------------- job board + detail ---------------- */
@@ -738,7 +756,7 @@ function viewJobDetail(id) {
   var meta = '<span>' + esc(j.trade) + '</span><span>' + esc(j.city) + ', ' + esc(j.state) + ' ' + esc(j.zip) + '</span>';
   if (j.startDate) meta += '<span>Starts ' + esc(fmtDate(j.startDate)) + '</span>';
   if (j.duration) meta += '<span>' + esc(j.duration) + '</span>';
-  var html = '<p><a href="#/jobs">&larr; Back to jobs</a></p><div class="card">' +
+  var html = (u && u.role === 'employer' ? '<p><a href="#/employer">&larr; Back to dashboard</a></p>' : '<p><a href="#/jobs">&larr; Back to jobs</a></p>') + '<div class="card">' +
     '<h1>' + esc(j.title) + '</h1>' +
     '<div class="job-meta">' + meta + '</div>' +
     '<p><span class="pay">' + esc(payDisplay(j)) + '</span> ' + statusBadge(j.status) +
@@ -839,7 +857,7 @@ function viewWorkerProfile(id) {
   var me = currentUser();
   var r = avgRating(u.id);
   var reviews = db.reviews.filter(function (x) { return x.targetUserId === u.id; });
-  var html = '<p><a href="#/workers">&larr; Back to workers</a></p><div class="card">' +
+  var html = (me && me.role === 'worker' ? '<p><a href="#/dashboard">&larr; Back to dashboard</a></p>' : '<p><a href="#/workers">&larr; Back to workers</a></p>') + '<div class="card">' +
     '<h1>' + esc(u.name) + '</h1>' +
     '<div class="worker-meta"><span>' + esc(u.trades.primary) + '</span>' +
     ((u.trades.secondary || []).length ? '<span>Also: ' + esc(u.trades.secondary.join(', ')) + '</span>' : '') +
@@ -1636,7 +1654,7 @@ if (typeof module !== 'undefined' && module.exports) {
     setExternalJobs: setExternalJobs, getExternalJobs: getExternalJobs,
     getDB: function () { return db; },
     resetDB: function () { db = seedDB(); saveDB(); return db; },
-    login: login
+    login: login, canViewJob: canViewJob, canViewWorker: canViewWorker
   };
 }
 })();
