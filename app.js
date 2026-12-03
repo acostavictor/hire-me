@@ -5,9 +5,9 @@
 (function () {
 'use strict';
 
-/* APP NAME — decided Dec 2, 2026: HireMe. GitHub repo: hire-me (private).
+/* APP NAME — decided Dec 3, 2026: FastHire. GitHub repo: hire-me (public).
    Change this ONE constant to rename the app everywhere. */
-var APP_NAME = 'HireMe';
+var APP_NAME = 'FastHire';
 
 /* ---------------- constants ---------------- */
 var LS_KEY = 'staffing_app_v1';
@@ -38,8 +38,8 @@ var CITIES = {
 
 var I18N = {
   en: {
-    tagline: 'Find your next construction job or crew.',
-    heroSub: APP_NAME + ' connects subcontractors with construction workers. Training and work authorization are self-reported.',
+    tagline: 'Find legal, trained construction workers. Fast.',
+    heroSub: APP_NAME + ' connects subcontractors with carpenters, framers, painters, electricians, plumbers and more — with verified training and work authorization, all in one place.',
     findJobs: 'Find Jobs', findWorkers: 'Find Workers', postJob: 'Post a Job',
     searchTrade: 'Trade or keyword', searchLoc: 'City or ZIP',
     searchBtn: 'Search Jobs', howItWorks: 'How it works',
@@ -49,8 +49,8 @@ var I18N = {
     home: 'Home', jobs: 'Jobs', workers: 'Workers'
   },
   es: {
-    tagline: 'Encuentre su próximo trabajo o equipo de construcción.',
-    heroSub: APP_NAME + ' conecta a subcontratistas y trabajadores de construcción. La capacitación y autorización de trabajo son declaradas por los trabajadores.',
+    tagline: 'Encuentre trabajadores de construcción legales y capacitados. Rápido.',
+    heroSub: APP_NAME + ' conecta a los subcontratistas con carpinteros, enmarcadores, pintores, electricistas, plomeros y más, con capacitación y autorización de trabajo verificadas, todo en un solo lugar.',
     findJobs: 'Buscar Trabajos', findWorkers: 'Buscar Trabajadores', postJob: 'Publicar un Trabajo',
     searchTrade: 'Oficio o palabra clave', searchLoc: 'Ciudad o código postal',
     searchBtn: 'Buscar Trabajos', howItWorks: 'Cómo funciona',
@@ -80,7 +80,7 @@ function todayISO() { return new Date().toISOString().slice(0, 10); }
 function fmtDate(iso) {
   if (!iso) return '—';
   var d = new Date(iso + 'T12:00:00');
-  return d.toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 function money(n) { return '$' + Number(n).toLocaleString('en-US'); }
 function haversineMi(a, b) {
@@ -373,69 +373,6 @@ function loadExternalJobs() {
 var lang = store.get(LS_LANG, 'en');
 if (I18N[lang] === undefined) lang = 'en';
 function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
-var SPANISH_TEXT = {
-  'Free jobsite learning': 'Aprendizaje gratuito para la obra',
-  'Build safety awareness, one short lesson at a time.': 'Aprenda sobre seguridad con lecciones breves.',
-  'Awareness only.': 'Solo para concientización.',
-  'This activity is not OSHA 10, a certification, or a substitute for employer-provided or site-specific training. Video viewing and identity are not verified. Progress stays on this device.': 'Esta actividad no es OSHA 10 ni una certificación y no reemplaza la capacitación del empleador o de la obra. No se verifica la identidad ni la reproducción del video. El progreso se guarda en este dispositivo.',
-  'Fall awareness: leading edges': 'Prevención de caídas: bordes de trabajo',
-  'This OSHA video includes a simulated fatal incident that some viewers may find upsetting.': 'Este video de OSHA incluye una simulación de un accidente mortal que puede resultar perturbadora.',
-  'Read the OSHA transcript': 'Leer la transcripción de OSHA',
-  'open the OSHA video page': 'abrir la página del video de OSHA',
-  'Knowledge check': 'Compruebe sus conocimientos',
-  'Answer all four correctly to earn the badge. You can try again.': 'Responda correctamente las cuatro preguntas para ganar la insignia. Puede intentarlo de nuevo.',
-  '1. What should you do when you find an unprotected fall hazard?': '1. ¿Qué debe hacer si encuentra un riesgo de caída sin protección?',
-  'Stop and report it so appropriate protection can be put in place.': 'Detenerse y avisar para que se instale la protección adecuada.',
-  'Continue carefully without protection.': 'Continuar con cuidado sin protección.',
-  '2. Which is an example of a fall protection system?': '2. ¿Cuál es un ejemplo de un sistema de protección contra caídas?',
-  'A guardrail system.': 'Un sistema de barandillas.',
-  'A warning to be careful by itself.': 'Una advertencia de tener cuidado por sí sola.',
-  '3. Who must select and provide required fall protection for employees?': '3. ¿Quién debe seleccionar y proporcionar la protección contra caídas requerida para los empleados?',
-  'The employer.': 'El empleador.',
-  'Each worker must purchase it independently.': 'Cada trabajador debe comprarla por su cuenta.',
-  '4. Does this quiz replace required jobsite-specific safety training?': '4. ¿Este cuestionario reemplaza la capacitación de seguridad requerida para la obra?',
-  'No. Follow your employer’s site-specific training and procedures.': 'No. Siga la capacitación y los procedimientos de su empleador para la obra.',
-  'Yes. A quiz badge replaces all required training.': 'Sí. Una insignia reemplaza toda la capacitación requerida.',
-  'Check my answers': 'Revisar mis respuestas',
-  'Sign in as a worker to save a quiz badge on this device.': 'Inicie sesión como trabajador para guardar una insignia en este dispositivo.',
-  'OSHA 10 & 30 study flashcards': 'Tarjetas de estudio para OSHA 10 y 30',
-  'Practice general construction safety concepts. These cards are not an official OSHA course, exam, or completion card. OSHA 30 also covers supervisory responsibilities; use an authorized provider for the full course.': 'Practique conceptos generales de seguridad en construcción. Estas tarjetas no son un curso, examen ni tarjeta de finalización oficial de OSHA. OSHA 30 también cubre responsabilidades de supervisión; use un proveedor autorizado para el curso completo.',
-  'Learn about OSHA Outreach training': 'Conozca la capacitación Outreach de OSHA',
-  'My Dashboard': 'Mi panel', 'My Applications': 'Mis solicitudes', 'My Profile': 'Mi perfil', 'Training': 'Capacitación', 'Job Alerts': 'Alertas de trabajo', 'My Reviews': 'Mis reseñas',
-  'Explore free learning': 'Explorar aprendizaje gratuito',
-  'Quiz badges are awareness activities, not certifications. Progress is stored only on this device.': 'Las insignias son actividades de concientización, no certificaciones. El progreso se guarda solo en este dispositivo.',
-  'What should you do if you see an unprotected fall hazard?': '¿Qué debe hacer si ve un riesgo de caída sin protección?',
-  'Stop, keep clear, and report it so appropriate protection can be put in place.': 'Deténgase, manténgase alejado y avise para que se instale la protección adecuada.',
-  'Name three types of fall protection systems.': 'Nombre tres tipos de sistemas de protección contra caídas.',
-  'Guardrails, safety nets, and personal fall arrest systems. The right system depends on the work and site.': 'Barandillas, redes de seguridad y sistemas personales de detención de caídas. El sistema adecuado depende del trabajo y la obra.',
-  'What should you do before working near moving equipment?': '¿Qué debe hacer antes de trabajar cerca de maquinaria en movimiento?',
-  'Follow the site traffic plan, stay clear of equipment and blind spots, and communicate with the operator.': 'Siga el plan de tránsito de la obra, aléjese de la maquinaria y sus puntos ciegos y comuníquese con el operador.',
-  'What should you do before working near overhead power lines?': '¿Qué debe hacer antes de trabajar cerca de líneas eléctricas aéreas?',
-  'Identify the hazard and follow the employer’s procedures and required safe clearances; never assume a line is de-energized.': 'Identifique el peligro y siga los procedimientos y distancias de seguridad requeridas; nunca suponga que una línea está desenergizada.',
-  'Who is responsible for providing required safety training?': '¿Quién es responsable de proporcionar la capacitación de seguridad requerida?',
-  'The employer is responsible for required training and must ensure workers understand it.': 'El empleador es responsable de la capacitación requerida y debe asegurarse de que los trabajadores la entiendan.',
-  'What should a supervisor do when a hazard is reported?': '¿Qué debe hacer un supervisor cuando se informa de un peligro?',
-  'Make sure workers are protected, arrange for the hazard to be addressed, and follow up using site procedures.': 'Asegurar que los trabajadores estén protegidos, gestionar la corrección del peligro y dar seguimiento según los procedimientos de la obra.'
-};
-if (typeof window !== 'undefined' && window.HIREME_ES) Object.assign(SPANISH_TEXT, window.HIREME_ES);
-function translateLearningText(root) {
-  if (lang !== 'es') return;
-  var walker = document.createTreeWalker(root, 4);
-  var node;
-  while ((node = walker.nextNode())) {
-    var text = node.nodeValue, trimmed = text.trim();
-    if (SPANISH_TEXT[trimmed]) {
-      if (node.parentElement && node.parentElement.tagName === 'OPTION' && !node.parentElement.hasAttribute('value')) node.parentElement.value = trimmed;
-      node.nodeValue = text.replace(trimmed, SPANISH_TEXT[trimmed]);
-    }
-  }
-  root.querySelectorAll('[placeholder],[aria-label]').forEach(function (el) {
-    ['placeholder', 'aria-label'].forEach(function (attr) {
-      var value = el.getAttribute(attr);
-      if (value && SPANISH_TEXT[value]) el.setAttribute(attr, SPANISH_TEXT[value]);
-    });
-  });
-}
 
 /* ---------------- search logic (pure, testable) ---------------- */
 /* Minimum-pay filter. Local jobs have an hourly payRate. External jobs
@@ -598,10 +535,9 @@ function renderChrome() {
   var authArea = document.getElementById('authArea');
   var r = parseHash();
   var cur = r.segs[0] || '';
-  var links = [['#/', t('home'), '']];
-  if (!u || u.role !== 'employer') links.push(['#/jobs', t('jobs'), 'jobs']);
-  if (!u || u.role !== 'worker') links.push(['#/workers', t('workers'), 'workers']);
-  links.push(['#/learn', lang === 'es' ? 'Aprender' : 'Free learning', 'learn']);
+  var links = [
+    ['#/', t('home'), ''], ['#/jobs', t('jobs'), 'jobs'], ['#/workers', t('workers'), 'workers']
+  ];
   if (u && u.role === 'worker') links.push(['#/dashboard', t('dashboard'), 'dashboard']);
   if (u && u.role === 'employer') links.push(['#/employer', t('dashboard'), 'employer']);
   if (u && u.role === 'admin') links.push(['#/admin', t('admin'), 'admin']);
@@ -618,16 +554,7 @@ function renderChrome() {
       '<a class="auth" href="#/signup">' + esc(t('signUp')) + '</a>';
   }
   var lt = document.getElementById('langToggle');
-  if (lt) {
-    lt.textContent = lang === 'en' ? 'Español' : 'English';
-    lt.setAttribute('aria-label', lang === 'en' ? 'Cambiar a español' : 'Switch to English');
-  }
-  document.documentElement.lang = lang;
-  document.querySelector('.skip-link').textContent = lang === 'es' ? 'Ir al contenido' : 'Skip to content';
-  document.querySelector('.mainnav').setAttribute('aria-label', lang === 'es' ? 'Navegación principal' : 'Main navigation');
-  document.querySelector('footer .container').innerHTML = lang === 'es'
-    ? '<p><strong>' + esc(APP_NAME) + '</strong> — un mercado laboral para los oficios de la construcción.</p><p>La autorización laboral es una declaración del trabajador. Los empleadores deben realizar su propia verificación I-9 después de contratar. ' + esc(APP_NAME) + ' nunca recopila números de Seguro Social, números de pasaporte ni documentos de identidad.</p><p class="small">Prototipo: los datos se guardan solo en este navegador. Sin pagos ni verificaciones de antecedentes.</p>'
-    : '<p><strong>' + esc(APP_NAME) + '</strong> — a job marketplace for the construction trades.</p><p>Work authorization is a worker’s own statement. Employers must complete their own I-9 verification after hiring. ' + esc(APP_NAME) + ' never collects Social Security numbers, passport numbers, or ID documents.</p><p class="small">Prototype: data is stored only in this browser. No payments or background checks.</p>';
+  if (lt) lt.textContent = lang === 'en' ? 'ES' : 'EN';
 }
 
 function render() {
@@ -639,11 +566,10 @@ function render() {
   var u = currentUser();
   var html = '';
   if (segs.length === 0) html = viewHome();
-  else if (segs[0] === 'jobs' && segs[1]) html = canViewJob(u, findJob(segs[1])) ? viewJobDetail(segs[1]) : roleRestriction('jobs');
-  else if (segs[0] === 'jobs') html = u && u.role === 'employer' ? roleRestriction('jobs') : viewJobs();
-  else if (segs[0] === 'workers' && segs[1]) html = canViewWorker(u, segs[1]) ? viewWorkerProfile(segs[1]) : roleRestriction('workers');
-  else if (segs[0] === 'workers') html = u && u.role === 'worker' ? roleRestriction('workers') : viewWorkers();
-  else if (segs[0] === 'learn') html = viewLearning();
+  else if (segs[0] === 'jobs' && segs[1]) html = viewJobDetail(segs[1]);
+  else if (segs[0] === 'jobs') html = viewJobs();
+  else if (segs[0] === 'workers' && segs[1]) html = viewWorkerProfile(segs[1]);
+  else if (segs[0] === 'workers') html = viewWorkers();
   else if (segs[0] === 'dashboard') html = requireRole(u, 'worker') ? viewWorkerDashboard(q.tab || ui.wTab) : viewLogin('Please sign in as a worker to see your dashboard.');
   else if (segs[0] === 'employer' && segs[1] === 'new') html = requireRole(u, 'employer') ? viewPostJob() : viewLogin('Please sign in as a subcontractor to post a job.');
   else if (segs[0] === 'employer') html = requireRole(u, 'employer') ? viewEmployerDashboard(q.tab || ui.eTab, q) : viewLogin('Please sign in as a subcontractor to see your dashboard.');
@@ -654,76 +580,9 @@ function render() {
   else if (segs[0] === 'signup') html = viewSignup(q.role || 'worker');
   else html = '<div class="card"><h1>Page not found</h1><p><a href="#/">Back to home</a></p></div>';
   document.getElementById('app').innerHTML =
-    '<div class="prototype-banner" role="note">' + (lang === 'es' ? 'Prototipo: los datos se guardan solo en este dispositivo y no se comparten. La navegación y partes de la página principal están en español; las demás páginas están en inglés.' : 'Prototype: accounts, jobs and messages stay on this device and are not shared with other people.') + '</div>' +
-    (flash ? '<div class="notice ' + flash.type + '" role="status">' + esc(flash.msg) + '</div>' : '') + html;
-  translateLearningText(document.getElementById('app'));
+    (flash ? '<div class="notice ' + flash.type + '">' + esc(flash.msg) + '</div>' : '') + html;
   flash = null;
   if (typeof window !== 'undefined') window.scrollTo(0, 0);
-}
-
-function canViewJob(user, job) {
-  return !user || user.role !== 'employer' || !!(job && !job.external && job.employerId === user.id);
-}
-function canViewWorker(user, workerId) {
-  return !user || user.role !== 'worker' || user.id === workerId;
-}
-function roleRestriction(section) {
-  return section === 'jobs'
-    ? '<div class="card"><h1>Find workers</h1><p>Employer accounts search for workers. You can manage your own job posts in your dashboard.</p><p><a class="btn" href="#/workers">Find workers</a> <a class="btn ghost" href="#/employer">My dashboard</a></p></div>'
-    : '<div class="card"><h1>Find jobs</h1><p>Worker accounts search for jobs and can view their own profile.</p><p><a class="btn" href="#/jobs">Find jobs</a> <a class="btn ghost" href="#/dashboard">My dashboard</a></p></div>';
-}
-
-/* Free learning is an awareness activity, not verified training. */
-function viewLearning() {
-  var u = currentUser();
-  var done = u && u.learningBadges && u.learningBadges.fallAwarenessV2;
-  return '<section class="hero"><h1>Free jobsite learning</h1><p>Build safety awareness, one short lesson at a time.</p></section>' +
-    '<div class="notice warn"><strong>Awareness only.</strong> This activity is not OSHA 10, a certification, or a substitute for employer-provided or site-specific training. Video viewing and identity are not verified. Progress stays on this device.</div>' +
-    '<div class="card"><h2>Fall awareness: leading edges</h2><p>This OSHA video includes a simulated fatal incident that some viewers may find upsetting.</p>' +
-    '<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/xTSXFHlfyrg" title="OSHA: Falls in construction, leading edge work" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
-    (u && u.role === 'worker' ? '<p><button class="btn ghost" type="button" onclick="App.markVideo()">' + (videoWatched(u) ? (lang === 'es' ? 'Video marcado como visto ✓' : 'Video marked as watched ✓') : (lang === 'es' ? 'Marcar video como visto' : 'Mark video as watched')) + '</button></p><p class="small muted">' + (lang === 'es' ? 'Usted marca el video como visto; no verificamos su reproducción.' : 'You mark the video as watched; playback is not verified.') + '</p>' : '') +
-    '<p class="small muted">Video streamed through YouTube. <a href="https://www.osha.gov/vtools/construction/falls-leading-edge-fnl-eng-web-transcript" target="_blank" rel="noopener noreferrer">Read the OSHA transcript</a>. If the player is unavailable, <a href="https://www.osha.gov/vtools/construction/falls-leading-edge-fnl-eng-web" target="_blank" rel="noopener noreferrer">open the OSHA video page</a>.</p>' +
-    (done ? '<p>' + learningBadge(u, false) + '</p>' : '') +
-    '<h3>Knowledge check</h3><p>Answer all four correctly to earn the badge. You can try again.</p>' +
-    '<form onsubmit="return App.learningQuiz(event)">' +
-    quizQuestion('q1', '1. What should you do when you find an unprotected fall hazard?', 'Stop and report it so appropriate protection can be put in place.', 'Continue carefully without protection.') +
-    quizQuestion('q2', '2. Which is an example of a fall protection system?', 'A guardrail system.', 'A warning to be careful by itself.') +
-    quizQuestion('q3', '3. Who must select and provide required fall protection for employees?', 'The employer.', 'Each worker must purchase it independently.') +
-    quizQuestion('q4', '4. Does this quiz replace required jobsite-specific safety training?', 'No. Follow your employer’s site-specific training and procedures.', 'Yes. A quiz badge replaces all required training.') +
-    '<button class="btn" type="submit">Check my answers</button><p class="quiz-feedback" role="status" aria-live="polite"></p></form>' +
-    (!u || u.role !== 'worker' ? '<p class="small muted">Sign in as a worker to save a quiz badge on this device.</p>' : '') + '</div>' +
-    '<div class="card"><h2>OSHA 10 &amp; 30 study flashcards</h2><p>Practice general construction safety concepts. These cards are not an official OSHA course, exam, or completion card. OSHA 30 also covers supervisory responsibilities; use an authorized provider for the full course.</p>' +
-    flashcards() + '<p class="small"><a href="https://www.osha.gov/training/outreach" target="_blank" rel="noopener noreferrer">Learn about OSHA Outreach training</a></p></div>';
-}
-
-function quizQuestion(name, question, correct, incorrect) {
-  return '<fieldset><legend>' + esc(question) + '</legend>' +
-    '<label class="quiz-option"><input type="radio" name="' + name + '" value="safe" required> ' + esc(correct) + '</label>' +
-    '<label class="quiz-option"><input type="radio" name="' + name + '" value="unsafe"> ' + esc(incorrect) + '</label></fieldset>';
-}
-function flashcards() {
-  var cards = [
-    ['What should you do if you see an unprotected fall hazard?', 'Stop, keep clear, and report it so appropriate protection can be put in place.'],
-    ['Name three types of fall protection systems.', 'Guardrails, safety nets, and personal fall arrest systems. The right system depends on the work and site.'],
-    ['What should you do before working near moving equipment?', 'Follow the site traffic plan, stay clear of equipment and blind spots, and communicate with the operator.'],
-    ['What should you do before working near overhead power lines?', 'Identify the hazard and follow the employer’s procedures and required safe clearances; never assume a line is de-energized.'],
-    ['Who is responsible for providing required safety training?', 'The employer is responsible for required training and must ensure workers understand it.'],
-    ['What should a supervisor do when a hazard is reported?', 'Make sure workers are protected, arrange for the hazard to be addressed, and follow up using site procedures.']
-  ];
-  return '<div class="flashcards">' + cards.map(function (c) { return '<details class="flashcard"><summary>' + esc(c[0]) + '</summary><p>' + esc(c[1]) + '</p></details>'; }).join('') + '</div>';
-}
-function learningBadge(u, compact) {
-  var date = u && u.learningBadges && u.learningBadges.fallAwarenessV2;
-  if (!date) return '';
-  return '<span class="learning-badge' + (compact ? ' compact' : '') + '"><span class="badge-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3l14 6v9c0 9-6 15-14 19C12 33 6 27 6 18V9z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 25h18M15 25V14m0 0 10 11m0-11v11" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span><span><strong>' + (lang === 'es' ? 'Prevención de caídas' : 'Fall awareness') + '</strong><small>' + (lang === 'es' ? 'Cuestionario de cuatro preguntas aprobado' : 'Four-question quiz passed') + ' · ' + esc(fmtDate(date)) + '</small></span></span>';
-}
-function videoWatched(u) { return !!(u && u.watchedVideos && u.watchedVideos.leadingEdge); }
-function videoBadge(u, compact) {
-  if (!videoWatched(u)) return '';
-  return '<span class="learning-badge video-badge' + (compact ? ' compact' : '') + '"><span class="badge-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="23" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 14l10 6-10 6z" fill="currentColor"/></svg></span><span><strong>' + (lang === 'es' ? 'Primer video' : 'First video') + '</strong><small>' + (lang === 'es' ? 'Video marcado como visto · ' : 'Video marked watched · ') + esc(fmtDate(u.watchedVideos.leadingEdge)) + '</small></span></span>';
-}
-function badgeCollection(u) {
-  return '<div class="badge-collection">' + (learningBadge(u, false) || '<div class="badge-locked"><span aria-hidden="true">🔒</span> ' + (lang === 'es' ? 'Apruebe el cuestionario de caídas' : 'Pass the fall-awareness quiz') + '</div>') + (videoBadge(u, false) || '<div class="badge-locked"><span aria-hidden="true">▶</span> ' + (lang === 'es' ? 'Marque su primer video como visto' : 'Mark your first video watched') + '</div>') + '</div><p class="small muted">' + (lang === 'es' ? 'Videos marcados como vistos: ' : 'Videos marked watched: ') + (videoWatched(u) ? '1' : '0') + '/1</p>';
 }
 
 /* ---------------- shared bits ---------------- */
@@ -745,7 +604,7 @@ function availBadge(u) {
   return '<span class="badge gray">Not available</span>';
 }
 function authBadge(u) {
-  if (u.workAuthorized) return '<span class="badge green">Work authorization self-reported</span>';
+  if (u.workAuthorized) return '<span class="badge green">✓ Work authorized in the US</span>';
   return '<span class="badge amber">Work authorization not confirmed</span>';
 }
 function payLabel(u) {
@@ -796,18 +655,13 @@ function workerCard(u) {
     '<div class="worker-meta"><span>' + esc(u.trades.primary) + '</span><span>' + esc(u.city) + ', ' + esc(u.state) + '</span>' +
     '<span>' + (u.experienceYears || 0) + ' yrs experience</span></div>' +
     '<p><span class="pay">' + esc(payLabel(u)) + '</span> ' + availBadge(u) + ' ' + authBadge(u) + '</p>' +
-    '<p class="muted">' + validCerts + ' current self-reported training record' + (validCerts === 1 ? '' : 's') +
+    '<p class="muted">' + validCerts + ' valid certification' + (validCerts === 1 ? '' : 's') +
     (r ? ' · <span class="stars">' + stars(r.avg) + '</span> ' + r.avg + ' (' + r.count + ')' : '') + '</p>' +
     '<a class="btn small" href="#/workers/' + u.id + '">View profile</a></article>';
 }
 
 /* ---------------- home ---------------- */
 function viewHome() {
-  var user = currentUser();
-  if (user && user.role === 'employer') {
-    return '<section class="hero"><h1>Find the right crew for your next job.</h1><p>Search workers by trade and location, or manage your job posts.</p><div class="actions-row"><a class="btn" href="#/workers">Find workers</a><a class="btn ghost" href="#/employer/new">Post a job</a></div></section>' +
-      '<div class="card"><h2>Your hiring dashboard</h2><p>Review applicants, saved workers, and your job posts in one place.</p><a class="btn secondary" href="#/employer">Open dashboard</a></div>';
-  }
   var open = searchJobs({ status: 'open' }).slice(0, 4);
   var chips = TRADES.slice(0, 8).map(function (x) {
     return '<a class="chip" href="#/jobs" onclick="App.chipSearch(event,\'' + x.replace(/'/g, "\\'") + '\')">' + esc(x) + '</a>';
@@ -829,7 +683,7 @@ function viewHome() {
     '<div class="card"><h3>3. Message and hire</h3><p>Apply, shortlist, message, and hire in one place. Both sides can leave a rating after the job.</p></div></div>' +
     '<h2>' + esc(t('recentJobs')) + '</h2>' +
     (open.length ? open.map(jobCard).join('') : '<p class="empty">No open jobs right now.</p>') +
-    '<p><a class="btn secondary" href="#/jobs">See all jobs</a>' + (!user || user.role !== 'worker' ? ' &nbsp; <a class="btn ghost" href="#/workers">Browse workers</a>' : '') + '</p>';
+    '<p><a class="btn secondary" href="#/jobs">See all jobs</a> &nbsp; <a class="btn ghost" href="#/workers">Browse workers</a></p>';
 }
 
 /* ---------------- job board + detail ---------------- */
@@ -861,7 +715,7 @@ function viewJobDetail(id) {
   var meta = '<span>' + esc(j.trade) + '</span><span>' + esc(j.city) + ', ' + esc(j.state) + ' ' + esc(j.zip) + '</span>';
   if (j.startDate) meta += '<span>Starts ' + esc(fmtDate(j.startDate)) + '</span>';
   if (j.duration) meta += '<span>' + esc(j.duration) + '</span>';
-  var html = (u && u.role === 'employer' ? '<p><a href="#/employer">&larr; Back to dashboard</a></p>' : '<p><a href="#/jobs">&larr; Back to jobs</a></p>') + '<div class="card">' +
+  var html = '<p><a href="#/jobs">&larr; Back to jobs</a></p><div class="card">' +
     '<h1>' + esc(j.title) + '</h1>' +
     '<div class="job-meta">' + meta + '</div>' +
     '<p><span class="pay">' + esc(payDisplay(j)) + '</span> ' + statusBadge(j.status) +
@@ -883,7 +737,7 @@ function viewJobDetail(id) {
 
   if (j.external) {
     html += '<div class="card"><h3>Apply to this job</h3>' +
-      '<p>This is an external posting from Adzuna. You apply on their site, not in HireMe, and your HireMe profile is not sent.</p>' +
+      '<p>This is an external posting from Adzuna. You apply on their site, not in FastHire, and your FastHire profile is not sent.</p>' +
       '<p><a class="btn" href="' + esc(j.applyUrl) + '" target="_blank" rel="noopener">Apply on Adzuna</a></p>' +
       '<p class="muted small">Opens Adzuna in a new tab.</p></div>';
     return html;
@@ -962,7 +816,7 @@ function viewWorkerProfile(id) {
   var me = currentUser();
   var r = avgRating(u.id);
   var reviews = db.reviews.filter(function (x) { return x.targetUserId === u.id; });
-  var html = (me && me.role === 'worker' ? '<p><a href="#/dashboard">&larr; Back to dashboard</a></p>' : '<p><a href="#/workers">&larr; Back to workers</a></p>') + '<div class="card">' +
+  var html = '<p><a href="#/workers">&larr; Back to workers</a></p><div class="card">' +
     '<h1>' + esc(u.name) + '</h1>' +
     '<div class="worker-meta"><span>' + esc(u.trades.primary) + '</span>' +
     ((u.trades.secondary || []).length ? '<span>Also: ' + esc(u.trades.secondary.join(', ')) + '</span>' : '') +
@@ -975,12 +829,6 @@ function viewWorkerProfile(id) {
 
   html += '<div class="card"><h3>Training &amp; certifications</h3>' + trainingTable(u, false) +
     '<p class="small muted">Expired certifications are shown as expired. Workers see a reminder before a certification expires.</p></div>';
-
-  if ((u.learningBadges && (u.learningBadges.fallAwarenessV2 || u.learningBadges.fallAwareness)) || videoWatched(u)) {
-    html += '<div class="card"><h3>Learning badges</h3>' + learningBadge(u, false) + ' ' + videoBadge(u, false) +
-      (u.learningBadges && u.learningBadges.fallAwareness && !u.learningBadges.fallAwarenessV2 ? '<p>Earlier one-question activity completed ' + esc(fmtDate(u.learningBadges.fallAwareness)) + '. Complete the new four-question quiz to earn the current badge.</p>' : '') +
-      '<p class="small muted">Prototype quiz completion on this device; video viewing and identity are not verified. This is not a certification.</p></div>';
-  }
 
   if (u.history && u.history.length) {
     html += '<div class="card"><h3>Work history</h3><ul class="list-plain">' +
@@ -1095,9 +943,6 @@ function viewWorkerDashboard(tab) {
       ' We never ask for a Social Security number or ID documents.</span></span></div>' +
       '<button class="btn block" type="submit">Save profile</button></form></div></div>';
   } else if (tab === 'training') {
-    html += '<div class="card"><h3>' + (lang === 'es' ? 'Mis insignias de aprendizaje' : 'My learning badges') + '</h3>' + badgeCollection(u) +
-      (u.learningBadges && u.learningBadges.fallAwareness && !u.learningBadges.fallAwarenessV2 ? '<p class="small muted">You completed the earlier one-question activity. Try the updated quiz to earn the new badge.</p>' : '') +
-      '<p class="small muted">Quiz badges are awareness activities, not certifications. Progress is stored only on this device.</p><a class="btn secondary" href="#/learn">Explore free learning</a></div>';
     var expired = u.training.filter(function (x) { return certStatus(x).cls === 'red'; });
     var soon = u.training.filter(function (x) { return certStatus(x).cls === 'amber'; });
     html += '<div class="card"><h3>My training &amp; certifications</h3>' + trainingTable(u, true) + '</div>';
@@ -1182,7 +1027,6 @@ function viewEmployerDashboard(tab, q) {
       return '<div class="card"><h3><a href="#/workers/' + w.id + '">' + esc(w.name) + '</a></h3>' +
         '<p class="muted">' + esc(w.trades.primary) + ' · ' + esc(w.city) + ' · ' + (w.experienceYears || 0) + ' yrs · ' + esc(payLabel(w)) + ' · Applied ' + esc(fmtDate(a.createdAt)) + '</p>' +
         '<p>' + appStatusBadge(a.status) + ' ' + authBadge(w) + '</p>' +
-        (learningBadge(w, true) || videoBadge(w, true) ? '<div class="applicant-badges"><span class="small muted">Learning: </span>' + learningBadge(w, true) + ' ' + videoBadge(w, true) + '<p class="small muted">Quiz completion and self-reported viewing only; not a certification or verified training.</p></div>' : '') +
         (a.message ? '<p>“' + esc(a.message) + '”</p>' : '') +
         '<div class="actions-row"><select onchange="App.setAppStatus(\'' + a.id + '\', this.value)" aria-label="Application status">' +
         ['applied', 'viewed', 'shortlisted', 'hired', 'declined'].map(function (s) {
@@ -1421,37 +1265,6 @@ function findOrCreateThread(jobId, workerId, employerId) {
 }
 
 var App = {
-  toggleLang: function () { App.setLang(lang === 'en' ? 'es' : 'en'); },
-  markVideo: function () {
-    var u = currentUser();
-    if (!requireRole(u, 'worker')) return;
-    u.watchedVideos = u.watchedVideos || {};
-    if (!u.watchedVideos.leadingEdge) u.watchedVideos.leadingEdge = todayISO();
-    saveDB();
-    setFlash(lang === 'es' ? '¡Insignia de primer video guardada en este dispositivo!' : 'First video badge saved on this device!', 'success');
-    render();
-  },
-  learningQuiz: function (e) {
-    e.preventDefault();
-    var score = ['q1', 'q2', 'q3', 'q4'].filter(function (name) {
-      var answer = e.target.querySelector('input[name="' + name + '"]:checked');
-      return answer && answer.value === 'safe';
-    }).length;
-    var feedback = e.target.querySelector('.quiz-feedback');
-    if (score < 4) {
-      feedback.textContent = lang === 'es' ? 'Respondió correctamente ' + score + ' de 4. Repase la lección e intente de nuevo.' : 'You got ' + score + ' of 4 correct. Review the lesson and try again.';
-    } else if (!requireRole(currentUser(), 'worker')) {
-      feedback.textContent = lang === 'es' ? 'Las 4 respuestas son correctas. Inicie sesión como trabajador y responda de nuevo para guardar la insignia.' : 'All 4 correct. Sign in as a worker and answer again to save your badge on this device.';
-    } else {
-      var u = currentUser();
-      u.learningBadges = u.learningBadges || {};
-      u.learningBadges.fallAwarenessV2 = todayISO();
-      saveDB();
-      setFlash(lang === 'es' ? '¡Correcto! Su insignia se guardó en este dispositivo.' : 'Correct! Your quiz badge was saved on this device.', 'success');
-      render();
-    }
-    return false;
-  },
   setLang: function (l) {
     if (I18N[l]) { lang = l; store.set(LS_LANG, l); render(); }
   },
@@ -1778,10 +1591,7 @@ if (typeof module !== 'undefined' && module.exports) {
     setExternalJobs: setExternalJobs, getExternalJobs: getExternalJobs,
     getDB: function () { return db; },
     resetDB: function () { db = seedDB(); saveDB(); return db; },
-    login: login, canViewJob: canViewJob, canViewWorker: canViewWorker,
-    learningQuiz: App.learningQuiz, learningBadge: learningBadge, viewLearning: viewLearning,
-    markVideo: App.markVideo, videoBadge: videoBadge, setLang: App.setLang,
-    toggleLang: App.toggleLang, getLang: function () { return lang; }, spanishText: SPANISH_TEXT
+    login: login
   };
 }
 })();

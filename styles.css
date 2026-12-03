@@ -1,4 +1,4 @@
-/* HireMe v1 — mobile-first, dark navy + safety orange */
+/* FastHire v1 — mobile-first, dark navy + safety orange */
 :root{
   --navy:#0e1e34; --navy2:#091323; --navy3:#16294a;
   --orange:#ff7a1a; --orange-d:#e56a00;
@@ -124,59 +124,3 @@ footer .container{padding-top:20px;padding-bottom:28px}
 .empty{color:var(--muted);padding:24px;text-align:center}
 .demo-box{background:#fff8ef;border:1px dashed var(--orange);border-radius:10px;padding:12px 14px;margin:12px 0;font-size:.92rem}
 .demo-box code{background:#ffead6;padding:1px 6px;border-radius:6px}
-
-/* Readable, touch-friendly defaults across phones and desktops. */
-:root{--bg:#f3f5f8;--text:#172433;--muted:#46586b;--line:#d3dce5;--orange:#b94b00;--orange-d:#943c00;--radius:16px}
-body{line-height:1.6}
-button,a,input,select,textarea{touch-action:manipulation}
-:focus-visible{outline:3px solid #006fc9;outline-offset:3px}
-.skip-link{position:absolute;left:12px;top:-100px;z-index:100;background:#fff;color:#10223b;padding:12px 18px;border-radius:8px;font-weight:700}
-.skip-link:focus{top:12px}
-.topbar{box-shadow:0 3px 12px #09132320}
-.topbar-inner{padding:14px 16px}
-.mainnav a{min-height:48px}
-.container{max-width:1120px}
-.prototype-banner{background:#fff5dc;border:1px solid #d9b35b;border-radius:12px;color:#533b00;padding:14px 16px;margin-bottom:18px;font-weight:600}
-.hero{padding:clamp(24px,4vw,48px);box-shadow:0 12px 30px #0913231a}
-.hero h1{max-width:22ch;font-size:clamp(2rem,4vw,3rem)}
-.hero p{max-width:65ch;color:#eff5fb}
-.card,.filters,.stat{box-shadow:0 4px 16px #10233a0a}
-.card{padding:20px}
-.btn.small{min-height:48px;padding:12px 16px;font-size:1rem}
-.chip{min-height:48px;display:inline-flex;align-items:center}
-.badge.amber{color:#765000}
-.badge.green{color:#126035}
-.badge.gray{color:#46586b}
-@media(max-width:699px){
-  .topbar{position:relative}
-  .topbar-inner{gap:10px}
-  .topbar .auth{font-size:.95rem}
-  .mainnav-inner{padding:0 8px}
-  .mainnav a{padding:12px}
-  .container{padding:16px 16px 48px}
-  .hero{margin-top:0}
-  .hero .searchbar input,.hero .searchbar select,.hero .searchbar button{width:100%}
-  .actions-row .btn{flex-basis:100%}
-  .kv{grid-template-columns:1fr;gap:2px}
-  .kv dd{margin-bottom:8px}
-}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
-.quiz-option{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;font-weight:400;cursor:pointer}
-.quiz-option input{width:24px;height:24px;min-height:24px;flex:0 0 24px;margin:2px 0 0}
-fieldset{border:0;padding:0;margin:20px 0} legend{font-weight:700}
-.video-frame{position:relative;width:100%;aspect-ratio:16/9;background:#091323;border-radius:12px;overflow:hidden}
-.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.learning-badge{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:10px 14px;border:1px solid #a9c4dd;border-radius:12px;background:#eef6fc;color:#143956;vertical-align:middle}
-.learning-badge strong,.learning-badge small{display:block}.learning-badge small{font-size:.82rem;line-height:1.35}
-.badge-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border:3px solid #fff;outline:2px solid #1b628e;border-radius:50%;background:#1b628e;color:#fff;font-size:1.25rem;font-weight:800}
-.learning-badge.compact{padding:5px 9px;gap:8px}.compact .badge-icon{width:27px;height:27px;font-size:.9rem}
-.applicant-badges{margin:10px 0}.applicant-badges p{margin:4px 0}
-.flashcards{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
-.flashcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:#f7fafc}
-.flashcard summary{cursor:pointer;min-height:44px;font-weight:700}.flashcard p{margin:8px 0 0}
-.quiz-feedback{font-weight:700;color:#743b00}
-.badge-icon svg{width:25px;height:25px}.compact .badge-icon svg{width:19px;height:19px}
-.video-badge .badge-icon{background:#805000;outline-color:#805000}
-.badge-collection{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
-.badge-locked{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px dashed #93a4b5;border-radius:12px;color:#46586b;background:#f7f9fb;font-weight:600}
-.badge-locked span{font-size:1.3rem}

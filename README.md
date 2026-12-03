@@ -1,4 +1,4 @@
-# HireMe — Construction Staffing App (v1 prototype)
+# FastHire — Construction Staffing App (v1 prototype)
 
 An Indeed-style web app that connects construction subcontractors with
 workers: carpenters, framers, painters, drywall installers, electricians,
@@ -11,7 +11,7 @@ they are legally authorized to work in the US with one checkbox.
 Subcontractors post jobs, search workers, shortlist, message, and hire.
 
 **Compliance rule, built into the app:** work authorization is a
-self-attestation checkbox only. HireMe never collects Social Security
+self-attestation checkbox only. FastHire never collects Social Security
 numbers, passport numbers, or ID document uploads. Employers are responsible
 for their own I-9 verification after hiring.
 
@@ -75,7 +75,7 @@ Deleting sample data also removes the three demo accounts above.
 The job board also shows real US construction listings from Adzuna, a job
 aggregator that pools postings from employer sites and job boards. External
 listings are marked "External posting via Adzuna" and apply on Adzuna, not
-in HireMe. They are never saved in the browser and never appear in the
+in FastHire. They are never saved in the browser and never appear in the
 admin panel.
 
 There is no direct Indeed feed. Indeed offers no public API and blocks
@@ -103,11 +103,6 @@ Adzuna salaries are annual amounts, so the app shows them as listed (for
 example "$52,000 - $65,000/yr") and never presents an annual salary as an
 hourly rate.
 
-The fetch script filters results by the actual job title and, for more
-ambiguous trades, construction-related context. This is a conservative
-automated filter: it can miss suitable jobs or allow an unrelated one through.
-To check the rules, run `node --test scripts/construction-filter.test.mjs`.
-
 ## Data & privacy
 
 All data lives in the browser's localStorage (`staffing_app_v1` key). There
@@ -116,7 +111,7 @@ data resets the app to the seed data.
 
 ## Deploy to GitHub Pages
 
-1. Create the repo `hire-me` (private) and push these files to the repo root
+1. Create the repo `hire-me` (public) and push these files to the repo root
    (`index.html` must be at the root).
 2. Repo → Settings → Pages → Source: **Deploy from a branch**, Branch:
    `main`, Folder: `/ (root)`.
