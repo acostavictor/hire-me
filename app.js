@@ -536,7 +536,7 @@ function renderChrome() {
   var r = parseHash();
   var cur = r.segs[0] || '';
   var links = [
-    ['#/', t('home'), ''], ['#/jobs', t('jobs'), 'jobs'], ['#/workers', t('workers'), 'workers']
+    ['#/', t('home'), ''], ['#/jobs', t('jobs'), 'jobs'], ['#/workers', t('workers'), 'workers'], ['#/learn', lang === 'es' ? 'Aprender' : 'Free learning', 'learn']
   ];
   if (u && u.role === 'worker') links.push(['#/dashboard', t('dashboard'), 'dashboard']);
   if (u && u.role === 'employer') links.push(['#/employer', t('dashboard'), 'employer']);
@@ -574,6 +574,7 @@ function render() {
   else if (segs[0] === 'jobs') html = viewJobs();
   else if (segs[0] === 'workers' && segs[1]) html = viewWorkerProfile(segs[1]);
   else if (segs[0] === 'workers') html = viewWorkers();
+  else if (segs[0] === 'learn') html = viewLearning();
   else if (segs[0] === 'dashboard') html = requireRole(u, 'worker') ? viewWorkerDashboard(q.tab || ui.wTab) : viewLogin('Please sign in as a worker to see your dashboard.');
   else if (segs[0] === 'employer' && segs[1] === 'new') html = requireRole(u, 'employer') ? viewPostJob() : viewLogin('Please sign in as a subcontractor to post a job.');
   else if (segs[0] === 'employer') html = requireRole(u, 'employer') ? viewEmployerDashboard(q.tab || ui.eTab, q) : viewLogin('Please sign in as a subcontractor to see your dashboard.');
@@ -588,6 +589,23 @@ function render() {
     (flash ? '<div class="notice ' + flash.type + '" role="status">' + esc(flash.msg) + '</div>' : '') + html;
   flash = null;
   if (typeof window !== 'undefined') window.scrollTo(0, 0);
+}
+
+/* Free learning is an awareness activity, not verified training. */
+function viewLearning() {
+  var u = currentUser();
+  var done = u && u.learningBadges && u.learningBadges.fallAwareness;
+  return '<section class="hero"><h1>Free jobsite learning</h1><p>Build safety awareness, one short lesson at a time.</p></section>' +
+    '<div class="notice warn"><strong>Awareness only.</strong> This activity is not OSHA 10, a certification, or a substitute for employer-provided or site-specific training. Video viewing and identity are not verified. Progress stays on this device.</div>' +
+    '<div class="card"><h2>Fall awareness: leading edges</h2><p>Watch OSHA’s free construction safety video. It includes a simulated fatal incident that some viewers may find upsetting.</p>' +
+    '<p><a class="btn secondary" href="https://www.osha.gov/vtools/construction/falls-leading-edge-fnl-eng-web" target="_blank" rel="noopener noreferrer">Open OSHA video (new tab)</a></p>' +
+    '<p class="small muted">The OSHA video page offers English and Spanish. This quiz is currently in English.</p>' +
+    (done ? '<p><span class="badge green">Quiz badge earned ' + esc(fmtDate(done)) + '</span></p>' : '') +
+    '<form onsubmit="return App.learningQuiz(event)"><fieldset><legend>Knowledge check: What should happen when an unprotected fall hazard is found?</legend>' +
+    '<label class="quiz-option"><input type="radio" name="answer" value="safe" required> Stop and report the hazard so appropriate protection can be put in place.</label>' +
+    '<label class="quiz-option"><input type="radio" name="answer" value="unsafe"> Continue working carefully without protection.</label></fieldset>' +
+    '<button class="btn" type="submit">Check answer</button></form>' +
+    (!u || u.role !== 'worker' ? '<p class="small muted">Sign in as a worker to save a quiz badge on this device.</p>' : '') + '</div>';
 }
 
 /* ---------------- shared bits ---------------- */
@@ -835,6 +853,10 @@ function viewWorkerProfile(id) {
   html += '<div class="card"><h3>Training &amp; certifications</h3>' + trainingTable(u, false) +
     '<p class="small muted">Expired certifications are shown as expired. Workers see a reminder before a certification expires.</p></div>';
 
+  if (u.learningBadges && u.learningBadges.fallAwareness) {
+    html += '<div class="card"><h3>Learning badges</h3><p><span class="badge navy">Fall awareness quiz</span> Completed ' + esc(fmtDate(u.learningBadges.fallAwareness)) + '</p><p class="small muted">Prototype quiz completion on this device; video viewing and identity are not verified. This is not a certification.</p></div>';
+  }
+
   if (u.history && u.history.length) {
     html += '<div class="card"><h3>Work history</h3><ul class="list-plain">' +
       u.history.map(function (h) {
@@ -948,6 +970,7 @@ function viewWorkerDashboard(tab) {
       ' We never ask for a Social Security number or ID documents.</span></span></div>' +
       '<button class="btn block" type="submit">Save profile</button></form></div></div>';
   } else if (tab === 'training') {
+    html += '<div class="card"><h3>Free jobsite learning</h3><p>Watch an OSHA safety video and try a short knowledge check.</p><a class="btn secondary" href="#/learn">Explore free learning</a></div>';
     var expired = u.training.filter(function (x) { return certStatus(x).cls === 'red'; });
     var soon = u.training.filter(function (x) { return certStatus(x).cls === 'amber'; });
     html += '<div class="card"><h3>My training &amp; certifications</h3>' + trainingTable(u, true) + '</div>';
@@ -1270,6 +1293,23 @@ function findOrCreateThread(jobId, workerId, employerId) {
 }
 
 var App = {
+  learningQuiz: function (e) {
+    e.preventDefault();
+    var answer = e.target.querySelector('input[name="answer"]:checked');
+    if (!answer || answer.value !== 'safe') {
+      setFlash('Try again: stop and report the hazard so it can be addressed.', 'error');
+    } else if (!requireRole(currentUser(), 'worker')) {
+      setFlash('Correct. Sign in as a worker and answer again to save your badge on this device.', 'success');
+    } else {
+      var u = currentUser();
+      u.learningBadges = u.learningBadges || {};
+      u.learningBadges.fallAwareness = todayISO();
+      saveDB();
+      setFlash('Correct! Your quiz badge was saved on this device.', 'success');
+    }
+    render();
+    return false;
+  },
   setLang: function (l) {
     if (I18N[l]) { lang = l; store.set(LS_LANG, l); render(); }
   },

@@ -161,3 +161,6 @@ button,a,input,select,textarea{touch-action:manipulation}
   .kv dd{margin-bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.quiz-option{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;font-weight:400;cursor:pointer}
+.quiz-option input{width:24px;height:24px;min-height:24px;flex:0 0 24px;margin:2px 0 0}
+fieldset{border:0;padding:0;margin:20px 0} legend{font-weight:700}
