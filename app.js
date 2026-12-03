@@ -38,8 +38,8 @@ var CITIES = {
 
 var I18N = {
   en: {
-    tagline: 'Find legal, trained construction workers. Fast.',
-    heroSub: APP_NAME + ' connects subcontractors with carpenters, framers, painters, electricians, plumbers and more — with verified training and work authorization, all in one place.',
+    tagline: 'Find your next construction job or crew.',
+    heroSub: APP_NAME + ' connects subcontractors with construction workers. Training and work authorization are self-reported.',
     findJobs: 'Find Jobs', findWorkers: 'Find Workers', postJob: 'Post a Job',
     searchTrade: 'Trade or keyword', searchLoc: 'City or ZIP',
     searchBtn: 'Search Jobs', howItWorks: 'How it works',
@@ -50,7 +50,7 @@ var I18N = {
   },
   es: {
     tagline: 'Encuentre trabajadores de construcción legales y capacitados. Rápido.',
-    heroSub: APP_NAME + ' conecta a los subcontratistas con carpinteros, enmarcadores, pintores, electricistas, plomeros y más, con capacitación y autorización de trabajo verificadas, todo en un solo lugar.',
+    heroSub: APP_NAME + ' conecta a subcontratistas y trabajadores de construcción. La capacitación y autorización de trabajo son declaradas por los trabajadores.',
     findJobs: 'Buscar Trabajos', findWorkers: 'Buscar Trabajadores', postJob: 'Publicar un Trabajo',
     searchTrade: 'Oficio o palabra clave', searchLoc: 'Ciudad o código postal',
     searchBtn: 'Buscar Trabajos', howItWorks: 'Cómo funciona',
@@ -554,7 +554,11 @@ function renderChrome() {
       '<a class="auth" href="#/signup">' + esc(t('signUp')) + '</a>';
   }
   var lt = document.getElementById('langToggle');
-  if (lt) lt.textContent = lang === 'en' ? 'ES' : 'EN';
+  if (lt) {
+    lt.textContent = lang === 'en' ? 'Español' : 'English';
+    lt.setAttribute('aria-label', lang === 'en' ? 'Cambiar a español' : 'Switch to English');
+  }
+  document.documentElement.lang = lang;
 }
 
 function render() {
@@ -580,7 +584,8 @@ function render() {
   else if (segs[0] === 'signup') html = viewSignup(q.role || 'worker');
   else html = '<div class="card"><h1>Page not found</h1><p><a href="#/">Back to home</a></p></div>';
   document.getElementById('app').innerHTML =
-    (flash ? '<div class="notice ' + flash.type + '">' + esc(flash.msg) + '</div>' : '') + html;
+    '<div class="prototype-banner" role="note">' + (lang === 'es' ? 'Prototipo: los datos se guardan solo en este dispositivo y no se comparten. La navegación y partes de la página principal están en español; las demás páginas están en inglés.' : 'Prototype: accounts, jobs and messages stay on this device and are not shared with other people.') + '</div>' +
+    (flash ? '<div class="notice ' + flash.type + '" role="status">' + esc(flash.msg) + '</div>' : '') + html;
   flash = null;
   if (typeof window !== 'undefined') window.scrollTo(0, 0);
 }
@@ -604,7 +609,7 @@ function availBadge(u) {
   return '<span class="badge gray">Not available</span>';
 }
 function authBadge(u) {
-  if (u.workAuthorized) return '<span class="badge green">✓ Work authorized in the US</span>';
+  if (u.workAuthorized) return '<span class="badge green">Work authorization self-reported</span>';
   return '<span class="badge amber">Work authorization not confirmed</span>';
 }
 function payLabel(u) {
@@ -655,7 +660,7 @@ function workerCard(u) {
     '<div class="worker-meta"><span>' + esc(u.trades.primary) + '</span><span>' + esc(u.city) + ', ' + esc(u.state) + '</span>' +
     '<span>' + (u.experienceYears || 0) + ' yrs experience</span></div>' +
     '<p><span class="pay">' + esc(payLabel(u)) + '</span> ' + availBadge(u) + ' ' + authBadge(u) + '</p>' +
-    '<p class="muted">' + validCerts + ' valid certification' + (validCerts === 1 ? '' : 's') +
+    '<p class="muted">' + validCerts + ' current self-reported training record' + (validCerts === 1 ? '' : 's') +
     (r ? ' · <span class="stars">' + stars(r.avg) + '</span> ' + r.avg + ' (' + r.count + ')' : '') + '</p>' +
     '<a class="btn small" href="#/workers/' + u.id + '">View profile</a></article>';
 }

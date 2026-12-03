@@ -124,3 +124,40 @@ footer .container{padding-top:20px;padding-bottom:28px}
 .empty{color:var(--muted);padding:24px;text-align:center}
 .demo-box{background:#fff8ef;border:1px dashed var(--orange);border-radius:10px;padding:12px 14px;margin:12px 0;font-size:.92rem}
 .demo-box code{background:#ffead6;padding:1px 6px;border-radius:6px}
+
+/* Readable, touch-friendly defaults across phones and desktops. */
+:root{--bg:#f3f5f8;--text:#172433;--muted:#46586b;--line:#d3dce5;--orange:#b94b00;--orange-d:#943c00;--radius:16px}
+body{line-height:1.6}
+button,a,input,select,textarea{touch-action:manipulation}
+:focus-visible{outline:3px solid #006fc9;outline-offset:3px}
+.skip-link{position:absolute;left:12px;top:-100px;z-index:100;background:#fff;color:#10223b;padding:12px 18px;border-radius:8px;font-weight:700}
+.skip-link:focus{top:12px}
+.topbar{box-shadow:0 3px 12px #09132320}
+.topbar-inner{padding:14px 16px}
+.mainnav a{min-height:48px}
+.container{max-width:1120px}
+.prototype-banner{background:#fff5dc;border:1px solid #d9b35b;border-radius:12px;color:#533b00;padding:14px 16px;margin-bottom:18px;font-weight:600}
+.hero{padding:clamp(24px,4vw,48px);box-shadow:0 12px 30px #0913231a}
+.hero h1{max-width:22ch;font-size:clamp(2rem,4vw,3rem)}
+.hero p{max-width:65ch;color:#eff5fb}
+.card,.filters,.stat{box-shadow:0 4px 16px #10233a0a}
+.card{padding:20px}
+.btn.small{min-height:48px;padding:12px 16px;font-size:1rem}
+.chip{min-height:48px;display:inline-flex;align-items:center}
+.badge.amber{color:#765000}
+.badge.green{color:#126035}
+.badge.gray{color:#46586b}
+@media(max-width:699px){
+  .topbar{position:relative}
+  .topbar-inner{gap:10px}
+  .topbar .auth{font-size:.95rem}
+  .mainnav-inner{padding:0 8px}
+  .mainnav a{padding:12px}
+  .container{padding:16px 16px 48px}
+  .hero{margin-top:0}
+  .hero .searchbar input,.hero .searchbar select,.hero .searchbar button{width:100%}
+  .actions-row .btn{flex-basis:100%}
+  .kv{grid-template-columns:1fr;gap:2px}
+  .kv dd{margin-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
