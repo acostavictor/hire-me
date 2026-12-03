@@ -14,6 +14,7 @@
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { isConstructionJob } from './construction-filter.mjs';
 
 var ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 var DEFAULT_OUT = path.join(ROOT, 'jobs.json');
@@ -95,6 +96,7 @@ function salaryNoteFor(type) {
    is unusable (no id, no title, or no apply link). */
 export function normalizeJob(result, trade) {
   if (!result || result.id == null || !result.title || !result.redirect_url) return null;
+  if (!isConstructionJob(result, trade)) return null;
   var loc = parseLocation(result);
   var min = (result.salary_min == null ? null : Number(result.salary_min));
   var max = (result.salary_max == null ? null : Number(result.salary_max));

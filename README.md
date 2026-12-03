@@ -103,6 +103,11 @@ Adzuna salaries are annual amounts, so the app shows them as listed (for
 example "$52,000 - $65,000/yr") and never presents an annual salary as an
 hourly rate.
 
+The fetch script filters results by the actual job title and, for more
+ambiguous trades, construction-related context. This is a conservative
+automated filter: it can miss suitable jobs or allow an unrelated one through.
+To check the rules, run `node --test scripts/construction-filter.test.mjs`.
+
 ## Data & privacy
 
 All data lives in the browser's localStorage (`staffing_app_v1` key). There
