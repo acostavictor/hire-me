@@ -175,3 +175,8 @@ fieldset{border:0;padding:0;margin:20px 0} legend{font-weight:700}
 .flashcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:#f7fafc}
 .flashcard summary{cursor:pointer;min-height:44px;font-weight:700}.flashcard p{margin:8px 0 0}
 .quiz-feedback{font-weight:700;color:#743b00}
+.badge-icon svg{width:25px;height:25px}.compact .badge-icon svg{width:19px;height:19px}
+.video-badge .badge-icon{background:#805000;outline-color:#805000}
+.badge-collection{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+.badge-locked{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px dashed #93a4b5;border-radius:12px;color:#46586b;background:#f7f9fb;font-weight:600}
+.badge-locked span{font-size:1.3rem}

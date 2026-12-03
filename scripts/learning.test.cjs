@@ -32,3 +32,22 @@ test('lesson includes four questions, an embedded player and flashcards', () => 
   assert.match(html, /youtube-nocookie\.com\/embed/);
   assert.match(html, /<details class="flashcard">/);
 });
+
+test('video milestone is self-reported and recorded once per video', () => {
+  app.resetDB(); app.login('worker@demo.com', 'demo1234');
+  const worker = app.getDB().users.find(u => u.email === 'worker@demo.com');
+  assert.equal(app.videoBadge(worker, false), '');
+  app.markVideo();
+  const date = worker.watchedVideos.leadingEdge;
+  app.markVideo();
+  assert.equal(worker.watchedVideos.leadingEdge, date);
+  assert.match(app.videoBadge(worker, true), /Video marked watched/);
+  assert.match(app.videoBadge(worker, true), /<svg/);
+});
+
+test('Spanish learning translations and badge labels are available', () => {
+  app.setLang('es');
+  assert.equal(app.spanishText['Knowledge check'], 'Compruebe sus conocimientos');
+  assert.match(app.videoBadge({ watchedVideos: { leadingEdge: '2026-01-01' } }, false), /Primer video/);
+  app.setLang('en');
+});
