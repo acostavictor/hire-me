@@ -164,3 +164,14 @@ button,a,input,select,textarea{touch-action:manipulation}
 .quiz-option{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;font-weight:400;cursor:pointer}
 .quiz-option input{width:24px;height:24px;min-height:24px;flex:0 0 24px;margin:2px 0 0}
 fieldset{border:0;padding:0;margin:20px 0} legend{font-weight:700}
+.video-frame{position:relative;width:100%;aspect-ratio:16/9;background:#091323;border-radius:12px;overflow:hidden}
+.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.learning-badge{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:10px 14px;border:1px solid #a9c4dd;border-radius:12px;background:#eef6fc;color:#143956;vertical-align:middle}
+.learning-badge strong,.learning-badge small{display:block}.learning-badge small{font-size:.82rem;line-height:1.35}
+.badge-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border:3px solid #fff;outline:2px solid #1b628e;border-radius:50%;background:#1b628e;color:#fff;font-size:1.25rem;font-weight:800}
+.learning-badge.compact{padding:5px 9px;gap:8px}.compact .badge-icon{width:27px;height:27px;font-size:.9rem}
+.applicant-badges{margin:10px 0}.applicant-badges p{margin:4px 0}
+.flashcards{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.flashcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:#f7fafc}
+.flashcard summary{cursor:pointer;min-height:44px;font-weight:700}.flashcard p{margin:8px 0 0}
+.quiz-feedback{font-weight:700;color:#743b00}

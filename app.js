@@ -607,18 +607,45 @@ function roleRestriction(section) {
 /* Free learning is an awareness activity, not verified training. */
 function viewLearning() {
   var u = currentUser();
-  var done = u && u.learningBadges && u.learningBadges.fallAwareness;
+  var done = u && u.learningBadges && u.learningBadges.fallAwarenessV2;
   return '<section class="hero"><h1>Free jobsite learning</h1><p>Build safety awareness, one short lesson at a time.</p></section>' +
     '<div class="notice warn"><strong>Awareness only.</strong> This activity is not OSHA 10, a certification, or a substitute for employer-provided or site-specific training. Video viewing and identity are not verified. Progress stays on this device.</div>' +
-    '<div class="card"><h2>Fall awareness: leading edges</h2><p>Watch OSHA’s free construction safety video. It includes a simulated fatal incident that some viewers may find upsetting.</p>' +
-    '<p><a class="btn secondary" href="https://www.osha.gov/vtools/construction/falls-leading-edge-fnl-eng-web" target="_blank" rel="noopener noreferrer">Open OSHA video (new tab)</a></p>' +
-    '<p class="small muted">The OSHA video page offers English and Spanish. This quiz is currently in English.</p>' +
-    (done ? '<p><span class="badge green">Quiz badge earned ' + esc(fmtDate(done)) + '</span></p>' : '') +
-    '<form onsubmit="return App.learningQuiz(event)"><fieldset><legend>Knowledge check: What should happen when an unprotected fall hazard is found?</legend>' +
-    '<label class="quiz-option"><input type="radio" name="answer" value="safe" required> Stop and report the hazard so appropriate protection can be put in place.</label>' +
-    '<label class="quiz-option"><input type="radio" name="answer" value="unsafe"> Continue working carefully without protection.</label></fieldset>' +
-    '<button class="btn" type="submit">Check answer</button></form>' +
-    (!u || u.role !== 'worker' ? '<p class="small muted">Sign in as a worker to save a quiz badge on this device.</p>' : '') + '</div>';
+    '<div class="card"><h2>Fall awareness: leading edges</h2><p>This OSHA video includes a simulated fatal incident that some viewers may find upsetting.</p>' +
+    '<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/xTSXFHlfyrg" title="OSHA: Falls in construction, leading edge work" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
+    '<p class="small muted">Video streamed through YouTube. <a href="https://www.osha.gov/vtools/construction/falls-leading-edge-fnl-eng-web-transcript" target="_blank" rel="noopener noreferrer">Read the OSHA transcript</a>. If the player is unavailable, <a href="https://www.osha.gov/vtools/construction/falls-leading-edge-fnl-eng-web" target="_blank" rel="noopener noreferrer">open the OSHA video page</a>.</p>' +
+    (done ? '<p>' + learningBadge(u, false) + '</p>' : '') +
+    '<h3>Knowledge check</h3><p>Answer all four correctly to earn the badge. You can try again.</p>' +
+    '<form onsubmit="return App.learningQuiz(event)">' +
+    quizQuestion('q1', '1. What should you do when you find an unprotected fall hazard?', 'Stop and report it so appropriate protection can be put in place.', 'Continue carefully without protection.') +
+    quizQuestion('q2', '2. Which is an example of a fall protection system?', 'A guardrail system.', 'A warning to be careful by itself.') +
+    quizQuestion('q3', '3. Who must select and provide required fall protection for employees?', 'The employer.', 'Each worker must purchase it independently.') +
+    quizQuestion('q4', '4. Does this quiz replace required jobsite-specific safety training?', 'No. Follow your employer’s site-specific training and procedures.', 'Yes. A quiz badge replaces all required training.') +
+    '<button class="btn" type="submit">Check my answers</button><p class="quiz-feedback" role="status" aria-live="polite"></p></form>' +
+    (!u || u.role !== 'worker' ? '<p class="small muted">Sign in as a worker to save a quiz badge on this device.</p>' : '') + '</div>' +
+    '<div class="card"><h2>OSHA 10 &amp; 30 study flashcards</h2><p>Practice general construction safety concepts. These cards are not an official OSHA course, exam, or completion card. OSHA 30 also covers supervisory responsibilities; use an authorized provider for the full course.</p>' +
+    flashcards() + '<p class="small"><a href="https://www.osha.gov/training/outreach" target="_blank" rel="noopener noreferrer">Learn about OSHA Outreach training</a></p></div>';
+}
+
+function quizQuestion(name, question, correct, incorrect) {
+  return '<fieldset><legend>' + esc(question) + '</legend>' +
+    '<label class="quiz-option"><input type="radio" name="' + name + '" value="safe" required> ' + esc(correct) + '</label>' +
+    '<label class="quiz-option"><input type="radio" name="' + name + '" value="unsafe"> ' + esc(incorrect) + '</label></fieldset>';
+}
+function flashcards() {
+  var cards = [
+    ['What should you do if you see an unprotected fall hazard?', 'Stop, keep clear, and report it so appropriate protection can be put in place.'],
+    ['Name three types of fall protection systems.', 'Guardrails, safety nets, and personal fall arrest systems. The right system depends on the work and site.'],
+    ['What should you do before working near moving equipment?', 'Follow the site traffic plan, stay clear of equipment and blind spots, and communicate with the operator.'],
+    ['What should you do before working near overhead power lines?', 'Identify the hazard and follow the employer’s procedures and required safe clearances; never assume a line is de-energized.'],
+    ['Who is responsible for providing required safety training?', 'The employer is responsible for required training and must ensure workers understand it.'],
+    ['What should a supervisor do when a hazard is reported?', 'Make sure workers are protected, arrange for the hazard to be addressed, and follow up using site procedures.']
+  ];
+  return '<div class="flashcards">' + cards.map(function (c) { return '<details class="flashcard"><summary>' + esc(c[0]) + '</summary><p>' + esc(c[1]) + '</p></details>'; }).join('') + '</div>';
+}
+function learningBadge(u, compact) {
+  var date = u && u.learningBadges && u.learningBadges.fallAwarenessV2;
+  if (!date) return '';
+  return '<span class="learning-badge' + (compact ? ' compact' : '') + '"><span class="badge-icon" aria-hidden="true">✓</span><span><strong>Fall awareness</strong><small>Four-question quiz passed · ' + esc(fmtDate(date)) + '</small></span></span>';
 }
 
 /* ---------------- shared bits ---------------- */
@@ -871,8 +898,10 @@ function viewWorkerProfile(id) {
   html += '<div class="card"><h3>Training &amp; certifications</h3>' + trainingTable(u, false) +
     '<p class="small muted">Expired certifications are shown as expired. Workers see a reminder before a certification expires.</p></div>';
 
-  if (u.learningBadges && u.learningBadges.fallAwareness) {
-    html += '<div class="card"><h3>Learning badges</h3><p><span class="badge navy">Fall awareness quiz</span> Completed ' + esc(fmtDate(u.learningBadges.fallAwareness)) + '</p><p class="small muted">Prototype quiz completion on this device; video viewing and identity are not verified. This is not a certification.</p></div>';
+  if (u.learningBadges && (u.learningBadges.fallAwarenessV2 || u.learningBadges.fallAwareness)) {
+    html += '<div class="card"><h3>Learning badges</h3>' + learningBadge(u, false) +
+      (u.learningBadges.fallAwareness && !u.learningBadges.fallAwarenessV2 ? '<p>Earlier one-question activity completed ' + esc(fmtDate(u.learningBadges.fallAwareness)) + '. Complete the new four-question quiz to earn the current badge.</p>' : '') +
+      '<p class="small muted">Prototype quiz completion on this device; video viewing and identity are not verified. This is not a certification.</p></div>';
   }
 
   if (u.history && u.history.length) {
@@ -988,7 +1017,9 @@ function viewWorkerDashboard(tab) {
       ' We never ask for a Social Security number or ID documents.</span></span></div>' +
       '<button class="btn block" type="submit">Save profile</button></form></div></div>';
   } else if (tab === 'training') {
-    html += '<div class="card"><h3>Free jobsite learning</h3><p>Watch an OSHA safety video and try a short knowledge check.</p><a class="btn secondary" href="#/learn">Explore free learning</a></div>';
+    html += '<div class="card"><h3>My learning badges</h3>' + (learningBadge(u, false) || '<p>No current quiz badges yet. Complete the four-question fall awareness quiz to earn one.</p>') +
+      (u.learningBadges && u.learningBadges.fallAwareness && !u.learningBadges.fallAwarenessV2 ? '<p class="small muted">You completed the earlier one-question activity. Try the updated quiz to earn the new badge.</p>' : '') +
+      '<p class="small muted">Quiz badges are awareness activities, not certifications. Progress is stored only on this device.</p><a class="btn secondary" href="#/learn">Explore free learning</a></div>';
     var expired = u.training.filter(function (x) { return certStatus(x).cls === 'red'; });
     var soon = u.training.filter(function (x) { return certStatus(x).cls === 'amber'; });
     html += '<div class="card"><h3>My training &amp; certifications</h3>' + trainingTable(u, true) + '</div>';
@@ -1073,6 +1104,7 @@ function viewEmployerDashboard(tab, q) {
       return '<div class="card"><h3><a href="#/workers/' + w.id + '">' + esc(w.name) + '</a></h3>' +
         '<p class="muted">' + esc(w.trades.primary) + ' · ' + esc(w.city) + ' · ' + (w.experienceYears || 0) + ' yrs · ' + esc(payLabel(w)) + ' · Applied ' + esc(fmtDate(a.createdAt)) + '</p>' +
         '<p>' + appStatusBadge(a.status) + ' ' + authBadge(w) + '</p>' +
+        (learningBadge(w, true) ? '<div class="applicant-badges"><span class="small muted">Learning: </span>' + learningBadge(w, true) + '<p class="small muted">Quiz completion only; not a certification or verified training.</p></div>' : '') +
         (a.message ? '<p>“' + esc(a.message) + '”</p>' : '') +
         '<div class="actions-row"><select onchange="App.setAppStatus(\'' + a.id + '\', this.value)" aria-label="Application status">' +
         ['applied', 'viewed', 'shortlisted', 'hired', 'declined'].map(function (s) {
@@ -1313,19 +1345,23 @@ function findOrCreateThread(jobId, workerId, employerId) {
 var App = {
   learningQuiz: function (e) {
     e.preventDefault();
-    var answer = e.target.querySelector('input[name="answer"]:checked');
-    if (!answer || answer.value !== 'safe') {
-      setFlash('Try again: stop and report the hazard so it can be addressed.', 'error');
+    var score = ['q1', 'q2', 'q3', 'q4'].filter(function (name) {
+      var answer = e.target.querySelector('input[name="' + name + '"]:checked');
+      return answer && answer.value === 'safe';
+    }).length;
+    var feedback = e.target.querySelector('.quiz-feedback');
+    if (score < 4) {
+      feedback.textContent = 'You got ' + score + ' of 4 correct. Review the lesson and try again.';
     } else if (!requireRole(currentUser(), 'worker')) {
-      setFlash('Correct. Sign in as a worker and answer again to save your badge on this device.', 'success');
+      feedback.textContent = 'All 4 correct. Sign in as a worker and answer again to save your badge on this device.';
     } else {
       var u = currentUser();
       u.learningBadges = u.learningBadges || {};
-      u.learningBadges.fallAwareness = todayISO();
+      u.learningBadges.fallAwarenessV2 = todayISO();
       saveDB();
       setFlash('Correct! Your quiz badge was saved on this device.', 'success');
+      render();
     }
-    render();
     return false;
   },
   setLang: function (l) {
@@ -1654,7 +1690,8 @@ if (typeof module !== 'undefined' && module.exports) {
     setExternalJobs: setExternalJobs, getExternalJobs: getExternalJobs,
     getDB: function () { return db; },
     resetDB: function () { db = seedDB(); saveDB(); return db; },
-    login: login, canViewJob: canViewJob, canViewWorker: canViewWorker
+    login: login, canViewJob: canViewJob, canViewWorker: canViewWorker,
+    learningQuiz: App.learningQuiz, learningBadge: learningBadge, viewLearning: viewLearning
   };
 }
 })();
