@@ -1,4 +1,4 @@
-# HireMe — Construction Staffing App (v1 prototype)
+# FastHire — Construction Staffing App (v1 prototype)
 
 An Indeed-style web app that connects construction subcontractors with
 workers: carpenters, framers, painters, drywall installers, electricians,
@@ -11,7 +11,7 @@ they are legally authorized to work in the US with one checkbox.
 Subcontractors post jobs, search workers, shortlist, message, and hire.
 
 **Compliance rule, built into the app:** work authorization is a
-self-attestation checkbox only. HireMe never collects Social Security
+self-attestation checkbox only. FastHire never collects Social Security
 numbers, passport numbers, or ID document uploads. Employers are responsible
 for their own I-9 verification after hiring.
 
@@ -27,7 +27,7 @@ for their own I-9 verification after hiring.
 | `.github/workflows/fetch-jobs.yml` | Daily workflow that runs the fetch script and commits `jobs.json` when it changes. |
 | `app-prompt.md` | The original product spec this was built from. |
 
-The app name lives in **one place**: `APP_NAME` at the top of `app.js`.
+The app name is set by `APP_NAME` in `app.js`; the logo artwork and web app manifest also use the FastHire brand.
 Change that constant to rename the app everywhere (title, header, footer,
 welcome messages).
 
@@ -40,6 +40,17 @@ cd construction-staffing-app
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
+
+### Add to a phone's home screen
+
+Open the HTTPS site on the phone and choose **Add to home screen** in the header.
+On iPhone, use Safari's Share menu and select **Add to Home Screen**. On Android,
+the browser may offer an install prompt, or you can use its menu. Availability and
+wording vary by browser. The shortcut opens the existing web prototype in a
+standalone window where supported; it does not make accounts or data shared
+between devices, and it does not provide offline functionality. Existing browser
+local data is not intentionally migrated when a browser uses separate storage
+for an installed app.
 
 Or open `index.html` directly in a browser (all features work from
 `file://` except nothing — localStorage works fine from file URLs in most
@@ -75,7 +86,7 @@ Deleting sample data also removes the three demo accounts above.
 The job board also shows real US construction listings from Adzuna, a job
 aggregator that pools postings from employer sites and job boards. External
 listings are marked "External posting via Adzuna" and apply on Adzuna, not
-in HireMe. They are never saved in the browser and never appear in the
+in FastHire. They are never saved in the browser and never appear in the
 admin panel.
 
 There is no direct Indeed feed. Indeed offers no public API and blocks

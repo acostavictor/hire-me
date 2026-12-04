@@ -7,7 +7,7 @@
 
 /* APP NAME — decided Dec 2, 2026: HireMe. GitHub repo: hire-me (private).
    Change this ONE constant to rename the app everywhere. */
-var APP_NAME = 'HireMe';
+var APP_NAME = 'FastHire';
 
 /* ---------------- constants ---------------- */
 var LS_KEY = 'staffing_app_v1';
@@ -561,7 +561,7 @@ function applyBranding() {
   if (typeof document === 'undefined') return;
   document.title = APP_NAME + ' — Construction Jobs & Workers';
   var logo = document.getElementById('appLogo');
-  if (logo) logo.innerHTML = logoHtml();
+  if (logo) logo.setAttribute('aria-label', APP_NAME + (lang === 'es' ? ', inicio' : ' home'));
   var els = document.querySelectorAll('.app-name');
   for (var i = 0; i < els.length; i++) els[i].textContent = APP_NAME;
 }
@@ -623,6 +623,8 @@ function renderChrome() {
     lt.setAttribute('aria-label', lang === 'en' ? 'Cambiar a español' : 'Switch to English');
   }
   document.documentElement.lang = lang;
+  var install = document.getElementById('installButton');
+  if (install) install.textContent = lang === 'es' ? 'Añadir a inicio' : 'Add to home screen';
   document.querySelector('.skip-link').textContent = lang === 'es' ? 'Ir al contenido' : 'Skip to content';
   document.querySelector('.mainnav').setAttribute('aria-label', lang === 'es' ? 'Navegación principal' : 'Main navigation');
   document.querySelector('footer .container').innerHTML = lang === 'es'

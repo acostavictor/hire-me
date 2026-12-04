@@ -180,3 +180,32 @@ fieldset{border:0;padding:0;margin:20px 0} legend{font-weight:700}
 .badge-collection{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
 .badge-locked{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px dashed #93a4b5;border-radius:12px;color:#46586b;background:#f7f9fb;font-weight:600}
 .badge-locked span{font-size:1.3rem}
+
+/* FastHire identity: approved orange, carbon, and quiet neutral surfaces. */
+:root{--brand-orange:#ff6500;--navy:#111;--navy2:#191919;--navy3:#303030;--orange:#ff6500;--orange-d:#f05a00;--bg:#f5f6f8;--card:#fff;--text:#111;--muted:#444b54;--line:#cbd1d7;--green:#127a49;--red:#c62538;--amber:#785600;--radius:12px}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text)}
+a{color:#b23b00}
+input,select,textarea{border-color:#69737e;border-radius:8px}
+input:focus,select:focus,textarea:focus,:focus-visible{outline:2px solid #b23b00;outline-offset:2px}
+.topbar{background:#fff;color:#111;box-shadow:0 2px 12px #11111114}
+.topbar-inner{max-width:1200px;min-height:74px}
+.logo{display:block;line-height:0;background:#fff;flex:0 0 auto}
+.logo img{display:block;width:205px;height:auto;max-width:100%}
+.topbar .auth{color:#111}.topbar .auth:hover{color:#b23b00}
+.lang-toggle,.install-button{background:#fff;color:#111;border:1px solid #69737e;border-radius:8px;min-height:44px;padding:8px 12px;font-weight:700;cursor:pointer}
+.install-button:hover,.lang-toggle:hover{background:#ffebdf}
+.mainnav{background:#111}.mainnav-inner{max-width:1200px}.mainnav a{color:#f1f1f1}.mainnav a.active{border-color:#ff6500}
+.container{max-width:1200px}
+.hero{background:#111;color:#fff;box-shadow:none;border-radius:16px;padding:clamp(24px,4vw,48px)}
+.hero h1{max-width:22ch;letter-spacing:-.035em}.hero p{color:#f3f3f3}
+.btn{background:#ff6500;color:#111;border-radius:8px}.btn:hover{background:#f05a00;color:#111}
+.btn.secondary{background:#111;color:#fff}.btn.secondary:hover{background:#303030;color:#fff}
+.btn.ghost{background:#fff;color:#111;border:1px solid #69737e}.btn.ghost:hover{background:#ffebdf;color:#111}
+.btn.danger{background:#a51d2f;color:#fff}.btn.danger:hover{background:#851424;color:#fff}
+.card,.filters,.stat{border-radius:12px;box-shadow:0 3px 14px #1111110a}
+.chip:hover{border-color:#b23b00;color:#b23b00}.tab.active{background:#111;border-color:#111}
+.badge.orange{background:#ffebdf;color:#863300}.stars{color:#a44400}
+.prototype-banner{background:#fff5dd;border-color:#b38a28;color:#533b00}
+dialog{width:min(92vw,480px);border:1px solid #cbd1d7;border-radius:16px;padding:24px;color:#111;box-shadow:0 16px 60px #0004}
+dialog::backdrop{background:#0009}dialog h2{margin-top:0}
+@media(max-width:699px){.logo img{width:160px}.topbar-inner{gap:8px}.install-button{font-size:.88rem}.topbar-inner #authArea{flex-basis:100%;text-align:right}}
