@@ -114,6 +114,27 @@ Adzuna salaries are annual amounts, so the app shows them as listed (for
 example "$52,000 - $65,000/yr") and never presents an annual salary as an
 hourly rate.
 
+## Crew, learning and pricing prototype
+
+Employers can post a crew request using the job form, manage applicant statuses,
+and see the number of locally confirmed starts. A worker can respond to the
+posted start date after an application is marked hired. These are demonstrations:
+the two accounts must be used in the same browser, and no notifications are sent.
+
+The weekly email switch saves a local preview preference only; no subscriptions,
+scheduled jobs or outgoing email service exist. The pricing screen describes
+planned plans and a 30-day trial; it does not activate a trial, charge users or
+enforce an access end date. Pricing and the exact February 2027 end date remain
+to be decided.
+
+The OSHA catalog links to the construction hazard videos in English and Spanish;
+the full OSHA library remains on OSHA's site. Video completion is self-reported,
+not verified. Milestones count unique videos, and a larger catalog is needed to
+reach 25, 50 and 100. The activities do not replace required training or issue
+OSHA credentials. ZIP matching requires ZIP data in the listing, and radius
+calculations only cover the small list of Florida cities in the app. Map links
+open an external map of the city, not a precise jobsite or worker location.
+
 ## Data & privacy
 
 All data lives in the browser's localStorage (`staffing_app_v1` key). There

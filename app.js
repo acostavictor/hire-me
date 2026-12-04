@@ -98,7 +98,8 @@ function cityCoords(city) {
   return key ? CITIES[key] : null;
 }
 function withinRadius(itemCity, centerCity, radius) {
-  if (!radius || !centerCity) return true;
+  if (!centerCity) return true;
+  if (!radius) return String(itemCity || '').toLowerCase().indexOf(String(centerCity).trim().toLowerCase()) !== -1;
   var a = cityCoords(itemCity), b = cityCoords(centerCity);
   if (!a || !b) return String(itemCity || '').toLowerCase().indexOf(String(centerCity).toLowerCase()) !== -1;
   return haversineMi(a, b) <= Number(radius);
@@ -457,7 +458,7 @@ function searchJobs(f) {
       var hay = (j.title + ' ' + j.description + ' ' + j.trade + ' ' + j.city + ' ' + (j.company || '')).toLowerCase();
       if (hay.indexOf(f.keyword.toLowerCase()) === -1) return false;
     }
-    if (f.location && !withinRadius(j.city, f.location, f.radius)) return false;
+    if (f.location && !matchesLocation(j, f.location, f.radius)) return false;
     if (f.minPay && !payMeetsMin(j, Number(f.minPay))) return false;
     if (f.authOnly && !j.authRequired) return false;
     return true;
@@ -475,13 +476,24 @@ function searchWorkers(f) {
       var hay = (u.name + ' ' + u.trade + ' ' + u.city + ' ' + (u.trades.secondary || []).join(' ')).toLowerCase();
       if (hay.indexOf(f.keyword.toLowerCase()) === -1) return false;
     }
-    if (f.location && !withinRadius(u.city, f.location, f.radius)) return false;
+    if (f.location && !matchesLocation(u, f.location, f.radius)) return false;
     if (f.cert && !u.training.some(function (x) { return x.type === f.cert; })) return false;
     if (f.availability && u.availability !== f.availability) return false;
     if (f.minExp && (u.experienceYears || 0) < Number(f.minExp)) return false;
     if (f.authorizedOnly && !u.workAuthorized) return false;
     return true;
   }).sort(function (a, b) { return (b.experienceYears || 0) - (a.experienceYears || 0); });
+}
+function matchesLocation(item, query, radius) {
+  var term = String(query || '').trim().toLowerCase();
+  if (!term) return true;
+  var city = String(item.city || '').toLowerCase();
+  var state = String(item.state || '').toLowerCase();
+  var zip = String(item.zip || '').toLowerCase();
+  if (/^\d/.test(term)) return !!zip && zip.indexOf(term) === 0;
+  if (term === state && state) return true;
+  if ((city + ', ' + state) === term || city.indexOf(term) !== -1) return true;
+  return !!radius && withinRadius(item.city, term, radius);
 }
 function createUser(data) {
   if (db.users.some(function (u) { return u.email.toLowerCase() === data.email.toLowerCase().trim(); })) {
@@ -601,6 +613,7 @@ function renderChrome() {
   if (!u || u.role !== 'employer') links.push(['#/jobs', t('jobs'), 'jobs']);
   if (!u || u.role !== 'worker') links.push(['#/workers', t('workers'), 'workers']);
   links.push(['#/learn', lang === 'es' ? 'Aprender' : 'Free learning', 'learn']);
+  if (!u || u.role === 'employer' || u.role === 'admin') links.push(['#/pricing', lang === 'es' ? 'Planes' : 'Pricing', 'pricing']);
   if (u && u.role === 'worker') links.push(['#/dashboard', t('dashboard'), 'dashboard']);
   if (u && u.role === 'employer') links.push(['#/employer', t('dashboard'), 'employer']);
   if (u && u.role === 'admin') links.push(['#/admin', t('admin'), 'admin']);
@@ -645,6 +658,7 @@ function render() {
   else if (segs[0] === 'workers' && segs[1]) html = canViewWorker(u, segs[1]) ? viewWorkerProfile(segs[1]) : roleRestriction('workers');
   else if (segs[0] === 'workers') html = u && u.role === 'worker' ? roleRestriction('workers') : viewWorkers();
   else if (segs[0] === 'learn') html = viewLearning();
+  else if (segs[0] === 'pricing') html = viewPricing();
   else if (segs[0] === 'dashboard') html = requireRole(u, 'worker') ? viewWorkerDashboard(q.tab || ui.wTab) : viewLogin('Please sign in as a worker to see your dashboard.');
   else if (segs[0] === 'employer' && segs[1] === 'new') html = requireRole(u, 'employer') ? viewPostJob() : viewLogin('Please sign in as a subcontractor to post a job.');
   else if (segs[0] === 'employer') html = requireRole(u, 'employer') ? viewEmployerDashboard(q.tab || ui.eTab, q) : viewLogin('Please sign in as a subcontractor to see your dashboard.');
@@ -673,8 +687,44 @@ function roleRestriction(section) {
     ? '<div class="card"><h1>Find workers</h1><p>Employer accounts search for workers. You can manage your own job posts in your dashboard.</p><p><a class="btn" href="#/workers">Find workers</a> <a class="btn ghost" href="#/employer">My dashboard</a></p></div>'
     : '<div class="card"><h1>Find jobs</h1><p>Worker accounts search for jobs and can view their own profile.</p><p><a class="btn" href="#/jobs">Find jobs</a> <a class="btn ghost" href="#/dashboard">My dashboard</a></p></div>';
 }
+function viewPricing() {
+  return '<section class="hero"><h1>Employer plans</h1><p>Build your crew and organize hiring.</p></section>' +
+    '<div class="notice info">All prototype features are free until February 2027. Pricing, the exact end date, paid subscriptions, and the 30-day trial are not yet configured. No payment details are collected.</div>' +
+    '<div class="grid cols3"><div class="card"><h2>Free</h2><p>Explore job posts and applicants in the prototype.</p></div>' +
+    '<div class="card"><h2>Crew</h2><p>Planned: crew requests, applicant pipeline, and start-date tracking.</p><strong>Price to be announced</strong></div>' +
+    '<div class="card"><h2>Business</h2><p>Planned: larger teams and additional hiring tools.</p><strong>Price to be announced</strong></div></div>' +
+    '<p>Planned: a 30-day free trial once subscriptions launch. Trials and billing are not active yet.</p>';
+}
+function emailPreferences(u) {
+  var p = u.emailPreference || {};
+  return '<div class="card"><h3>Weekly email alerts — preview</h3><p class="notice warn">This is a saved preference on this device only. Email delivery and subscriptions are not active.</p>' +
+    '<form onsubmit="return App.saveEmailPreference(event)"><label class="checkbox-row"><input type="checkbox" name="enabled"' + (p.enabled ? ' checked' : '') + '> Send me weekly ' + (u.role === 'worker' ? 'job opportunities' : 'available worker updates') + ' when email service launches</label>' +
+    '<label>Trade of interest<select name="trade">' + tradeOptions(p.trade || '') + '</select></label>' +
+    '<label>City, state or ZIP of interest<input name="location" value="' + esc(p.location || '') + '" placeholder="City, state or ZIP"></label>' +
+    '<button class="btn" type="submit">Save preview preference</button></form></div>';
+}
 
 /* Free learning is an awareness activity, not verified training. */
+var VIDEO_CATALOG = [
+  ['floor','Floor openings','Aberturas en el suelo','falls-floor-fnl-eng-web'],['skylight','Skylights','Claraboyas','skylight-fnl-eng-web'],
+  ['scaffold','Fixed scaffolds','Andamios fijos','scaffolding-fnl-eng-web'],['bridge','Bridge decking','Tableros de puentes','falls-from-bridge-fnl-eng-web'],
+  ['roof','Reroofing','Reparación de techos','reroofing-fnl-eng-web'],['leadingEdge','Leading edge work','Trabajo en bordes','falls-leading-edge-fnl-eng-web'],
+  ['cables','Pulling cables','Tendido de cables','pullingcables-fnl-eng-web'],['stone','Laying stone','Colocación de piedra','stone-laying-fnl-eng-web'],
+  ['backover','Vehicle back-over','Vehículos en reversa','struck-by-backover-fnl-eng-web'],['crane','Swinging cranes','Movimiento de grúas','struck-by-crane-fnl-eng-web'],
+  ['carbon','Carbon monoxide','Monóxido de carbono','carbon-monoxide-fnl-eng-web'],['trench','Trenching','Excavación de zanjas','trench-fnl-eng-web'],
+  ['soil','Soil classification','Clasificación del suelo','soil-testing-fnl-eng-web'],['powercrane','Cranes near power lines','Grúas cerca de líneas eléctricas','crane-powerline-fnl-eng-web'],
+  ['powerladder','Ladders near power lines','Escaleras cerca de líneas eléctricas','ladder-powerline-fnl-eng-web']
+];
+function videoCatalog(u) {
+  return '<div class="card"><h2>' + (lang === 'es' ? 'Catálogo de videos de OSHA' : 'OSHA video catalog') + '</h2><p>' +
+    (lang === 'es' ? 'Elija un tema. Las páginas de OSHA incluyen versiones en inglés y español. Algunas escenas pueden resultar perturbadoras.' : 'Choose a topic. OSHA pages include English and Spanish versions. Some scenes may be disturbing.') + '</p>' +
+    '<p class="small muted">' + (lang === 'es' ? 'El registro es declarado por usted y se guarda solo en este dispositivo.' : 'Viewing is self-reported and saved only on this device.') + '</p>' +
+    '<div class="grid cols3">' + VIDEO_CATALOG.map(function (v) {
+      var watched = u && u.watchedVideos && u.watchedVideos[v[0]];
+      return '<article class="card"><h3>' + esc(lang === 'es' ? v[2] : v[1]) + '</h3><a class="btn small secondary" href="https://www.osha.gov/vtools/construction/' + v[3] + '" target="_blank" rel="noopener noreferrer">' + (lang === 'es' ? 'Ver en OSHA · English / Español' : 'Watch on OSHA · English / Español') + '</a>' +
+        (u && u.role === 'worker' ? '<p><button class="btn small ghost" type="button" onclick="App.markCatalogVideo(\'' + v[0] + '\')">' + (watched ? (lang === 'es' ? 'Visto ✓' : 'Marked watched ✓') : (lang === 'es' ? 'Marcar como visto' : 'Mark watched')) + '</button></p>' : '') + '</article>';
+    }).join('') + '</div><p><a href="https://www.osha.gov/video" target="_blank" rel="noopener noreferrer">' + (lang === 'es' ? 'Ver toda la biblioteca de videos de OSHA' : 'Browse OSHA’s full video library') + '</a></p></div>';
+}
 function viewLearning() {
   var u = currentUser();
   var done = u && u.learningBadges && u.learningBadges.fallAwarenessV2;
@@ -693,7 +743,7 @@ function viewLearning() {
     quizQuestion('q4', '4. Does this quiz replace required jobsite-specific safety training?', 'No. Follow your employer’s site-specific training and procedures.', 'Yes. A quiz badge replaces all required training.') +
     '<button class="btn" type="submit">Check my answers</button><p class="quiz-feedback" role="status" aria-live="polite"></p></form>' +
     (!u || u.role !== 'worker' ? '<p class="small muted">Sign in as a worker to save a quiz badge on this device.</p>' : '') + '</div>' +
-    '<div class="card"><h2>OSHA 10 &amp; 30 study flashcards</h2><p>Practice general construction safety concepts. These cards are not an official OSHA course, exam, or completion card. OSHA 30 also covers supervisory responsibilities; use an authorized provider for the full course.</p>' +
+    videoCatalog(u) + '<div class="card"><h2>OSHA 10 &amp; 30 study flashcards</h2><p>Practice general construction safety concepts. These cards are not an official OSHA course, exam, or completion card. OSHA 30 also covers supervisory responsibilities; use an authorized provider for the full course.</p>' +
     flashcards() + '<p class="small"><a href="https://www.osha.gov/training/outreach" target="_blank" rel="noopener noreferrer">Learn about OSHA Outreach training</a></p></div>';
 }
 
@@ -724,7 +774,10 @@ function videoBadge(u, compact) {
   return '<span class="learning-badge video-badge' + (compact ? ' compact' : '') + '"><span class="badge-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="23" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 14l10 6-10 6z" fill="currentColor"/></svg></span><span><strong>' + (lang === 'es' ? 'Primer video' : 'First video') + '</strong><small>' + (lang === 'es' ? 'Video marcado como visto · ' : 'Video marked watched · ') + esc(fmtDate(u.watchedVideos.leadingEdge)) + '</small></span></span>';
 }
 function badgeCollection(u) {
-  return '<div class="badge-collection">' + (learningBadge(u, false) || '<div class="badge-locked"><span aria-hidden="true">🔒</span> ' + (lang === 'es' ? 'Apruebe el cuestionario de caídas' : 'Pass the fall-awareness quiz') + '</div>') + (videoBadge(u, false) || '<div class="badge-locked"><span aria-hidden="true">▶</span> ' + (lang === 'es' ? 'Marque su primer video como visto' : 'Mark your first video watched') + '</div>') + '</div><p class="small muted">' + (lang === 'es' ? 'Videos marcados como vistos: ' : 'Videos marked watched: ') + (videoWatched(u) ? '1' : '0') + '/1</p>';
+  var count = VIDEO_CATALOG.filter(function (v) { return u && u.watchedVideos && u.watchedVideos[v[0]]; }).length;
+  return '<div class="badge-collection">' + (learningBadge(u, false) || '<div class="badge-locked"><span aria-hidden="true">🔒</span> ' + (lang === 'es' ? 'Apruebe el cuestionario de caídas' : 'Pass the fall-awareness quiz') + '</div>') + (videoBadge(u, false) || '<div class="badge-locked"><span aria-hidden="true">▶</span> ' + (lang === 'es' ? 'Marque su primer video como visto' : 'Mark your first video watched') + '</div>') + [5,10,25,50,100].map(function (n) {
+    return '<span class="' + (count >= n ? 'learning-badge' : 'badge-locked') + '"><span aria-hidden="true">' + (count >= n ? '🏅' : '🔒') + '</span> ' + n + (lang === 'es' ? ' videos' : ' videos') + (count >= n ? ' ✓' : '') + '</span>';
+  }).join('') + '</div><p class="small muted">' + (lang === 'es' ? 'Videos distintos marcados como vistos: ' : 'Distinct videos marked watched: ') + count + ' / ' + VIDEO_CATALOG.length + '. ' + (lang === 'es' ? 'Se necesitan más videos para los niveles 25, 50 y 100.' : 'More videos are needed to reach the 25, 50 and 100 milestones.') + '</p>';
 }
 
 /* ---------------- shared bits ---------------- */
@@ -788,7 +841,12 @@ function jobCard(j) {
     (j.external ? ' <span class="badge external">External posting via Adzuna</span>' : '') +
     (j.authRequired ? ' <span class="badge navy">Work authorization required</span>' : '') + '</p>' +
     '<p>' + esc(j.description.slice(0, 160)) + '…</p>' +
-    '<a class="btn small" href="#/jobs/' + j.id + '">View job</a></article>';
+    '<a class="btn small" href="#/jobs/' + j.id + '">View job</a> ' + locationMapLink(j) + '</article>';
+}
+function locationMapLink(item) {
+  var location = [item.city, item.state].filter(Boolean).join(', ');
+  if (!location) return '';
+  return '<a class="btn small ghost" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(location) + '">Map of city (opens Google Maps)</a>';
 }
 function workerCard(u) {
   var r = avgRating(u.id);
@@ -799,7 +857,7 @@ function workerCard(u) {
     '<p><span class="pay">' + esc(payLabel(u)) + '</span> ' + availBadge(u) + ' ' + authBadge(u) + '</p>' +
     '<p class="muted">' + validCerts + ' current self-reported training record' + (validCerts === 1 ? '' : 's') +
     (r ? ' · <span class="stars">' + stars(r.avg) + '</span> ' + r.avg + ' (' + r.count + ')' : '') + '</p>' +
-    '<a class="btn small" href="#/workers/' + u.id + '">View profile</a></article>';
+    '<a class="btn small" href="#/workers/' + u.id + '">View profile</a> ' + locationMapLink(u) + '</article>';
 }
 
 /* ---------------- home ---------------- */
@@ -837,7 +895,7 @@ function viewHome() {
 function viewJobs() {
   var f = ui.jobFilter;
   var results = searchJobs(f);
-  return '<h1>Jobs</h1>' +
+  return '<h1>Jobs</h1><p class="small muted">Search city, state abbreviation or listed ZIP. Distance calculations cover selected Florida cities only. Map links show the city, not an exact jobsite.</p>' +
     '<form class="filters" onsubmit="return App.jobsFilter(event)"><div class="row">' +
     '<div><label>Keyword<input name="keyword" value="' + esc(f.keyword || '') + '" placeholder="Job title or keyword"></label></div>' +
     '<div><label>Trade<select name="trade">' + tradeOptions(f.trade || '') + '</select></label></div>' +
@@ -924,7 +982,7 @@ function viewJobDetail(id) {
 function viewWorkers() {
   var f = ui.workerFilter;
   var results = searchWorkers(f);
-  return '<h1>Workers</h1><p class="muted">Search workers by trade, location, training, and availability. Work authorization is shown on every profile.</p>' +
+  return '<h1>Workers</h1><p class="muted">Search workers by trade, city, state abbreviation or listed ZIP, training, and availability. Distance calculations cover selected Florida cities only. Map links show the city, not a worker’s exact location.</p>' +
     '<form class="filters" onsubmit="return App.workersFilter(event)"><div class="row">' +
     '<div><label>Keyword<input name="keyword" value="' + esc(f.keyword || '') + '" placeholder="Name or keyword"></label></div>' +
     '<div><label>Trade<select name="trade">' + tradeOptions(f.trade || '') + '</select></label></div>' +
@@ -1063,7 +1121,9 @@ function viewWorkerDashboard(tab) {
         var e = j ? employerOf(j) : null;
         return '<div class="card"><h3><a href="#/jobs/' + a.jobId + '">' + esc(j ? j.title : 'Job removed') + '</a></h3>' +
           '<p class="muted">' + esc(e ? e.company : '') + ' · ' + esc(j ? j.city : '') + ' · Applied ' + esc(fmtDate(a.createdAt)) + '</p>' +
-          '<p>Status: ' + appStatusBadge(a.status) + '</p>' +
+    '<p>Status: ' + appStatusBadge(a.status) + '</p>' +
+    (a.status === 'hired' && j ? '<p>Proposed start: ' + esc(fmtDate(j.startDate)) + ' · ' + (a.startConfirmation === 'confirmed' ? 'Worker confirmed on this device' : a.startConfirmation === 'declined' ? 'Worker cannot start on this date' : 'Awaiting worker response') + '</p>' +
+      '<div class="actions-row"><button class="btn small" type="button" onclick="App.confirmStart(\'' + a.id + '\',\'confirmed\')">Confirm start date</button><button class="btn small ghost" type="button" onclick="App.confirmStart(\'' + a.id + '\',\'declined\')">Cannot start on this date</button></div>' : '') +
           (a.message ? '<p class="muted">“' + esc(a.message) + '”</p>' : '') +
           '<p><a class="btn small secondary" href="#/messages">Messages</a></p></div>';
       }).join('');
@@ -1076,6 +1136,7 @@ function viewWorkerDashboard(tab) {
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
       '<label>City<input name="city" required value="' + esc(u.city) + '"></label>' +
       '<label>ZIP<input name="zip" value="' + esc(u.zip || '') + '"></label></div>' +
+      '<label>State (2-letter abbreviation)<input name="state" required pattern="[A-Za-z]{2}" maxlength="2" value="' + esc(u.state || '') + '"></label>' +
       '<label>Willing to travel (miles)<input name="radius" type="number" min="0" max="200" value="' + esc(u.radius || 25) + '"></label>' +
       '<label>Primary trade<select name="trade">' + TRADES.map(function (x) { return '<option value="' + esc(x) + '"' + (u.trades.primary === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
       '<label>Secondary trades <span class="hint">Hold Ctrl (or Cmd) to pick more than one.</span><select name="secondary" multiple size="5">' +
@@ -1116,6 +1177,7 @@ function viewWorkerDashboard(tab) {
       '<label>Expiry date <span class="hint">Leave blank if it never expires.</span><input name="expiry" type="date"></label>' +
       '<button class="btn" type="submit">Add training</button></form></div>';
   } else if (tab === 'alerts') {
+    html += emailPreferences(u);
     var alerts = db.alerts.filter(function (a) { return a.workerId === u.id; });
     html += '<div class="card"><h3>Job alerts</h3>' +
       (alerts.length ? '<ul class="list-plain">' + alerts.map(function (a) {
@@ -1148,7 +1210,7 @@ function viewEmployerDashboard(tab, q) {
   var myJobs = db.jobs.filter(function (j) { return j.employerId === u.id; });
   var html = '<h1>' + esc(u.company || 'My Dashboard') + '</h1>' +
     '<p><a class="btn" href="#/employer/new">+ Post a job</a></p>' +
-    dashTabs([['jobs', 'My Jobs'], ['applicants', 'Applicants'], ['saved', 'Saved Workers'], ['company', 'Company Profile']], tab);
+    dashTabs([['jobs', 'My Jobs'], ['applicants', 'Applicants'], ['saved', 'Saved Workers'], ['alerts', 'Email alerts'], ['company', 'Company Profile']], tab);
 
   if (tab === 'jobs') {
     if (!myJobs.length) {
@@ -1156,9 +1218,10 @@ function viewEmployerDashboard(tab, q) {
     } else {
       html += myJobs.map(function (j) {
         var n = db.applications.filter(function (a) { return a.jobId === j.id; }).length;
+        var confirmed = db.applications.filter(function (a) { return a.jobId === j.id && a.status === 'hired' && a.startConfirmation === 'confirmed'; }).length;
         return '<div class="card"><h3><a href="#/jobs/' + j.id + '">' + esc(j.title) + '</a></h3>' +
           '<p class="muted">' + esc(j.trade) + ' · ' + esc(j.city) + ' · Starts ' + esc(fmtDate(j.startDate)) + ' · ' + money(j.payRate) + '/hr</p>' +
-          '<p>' + statusBadge(j.status) + ' · ' + n + ' applicant' + (n === 1 ? '' : 's') + '</p>' +
+          '<p>' + statusBadge(j.status) + ' · ' + n + ' applicant' + (n === 1 ? '' : 's') + ' · ' + confirmed + ' of ' + (j.workersNeeded || 1) + ' start dates confirmed</p>' +
           '<div class="actions-row">' +
           '<a class="btn small secondary" href="#/employer?tab=applicants&job=' + j.id + '">View applicants</a>' +
           (j.status === 'open'
@@ -1183,6 +1246,7 @@ function viewEmployerDashboard(tab, q) {
       return '<div class="card"><h3><a href="#/workers/' + w.id + '">' + esc(w.name) + '</a></h3>' +
         '<p class="muted">' + esc(w.trades.primary) + ' · ' + esc(w.city) + ' · ' + (w.experienceYears || 0) + ' yrs · ' + esc(payLabel(w)) + ' · Applied ' + esc(fmtDate(a.createdAt)) + '</p>' +
         '<p>' + appStatusBadge(a.status) + ' ' + authBadge(w) + '</p>' +
+        (a.status === 'hired' ? '<p class="muted">Start ' + esc(fmtDate((findJob(a.jobId) || {}).startDate)) + ': ' + (a.startConfirmation === 'confirmed' ? 'worker confirmed' : a.startConfirmation === 'declined' ? 'worker cannot start on this date' : 'awaiting worker response') + '</p>' : '') +
         (learningBadge(w, true) || videoBadge(w, true) ? '<div class="applicant-badges"><span class="small muted">Learning: </span>' + learningBadge(w, true) + ' ' + videoBadge(w, true) + '<p class="small muted">Quiz completion and self-reported viewing only; not a certification or verified training.</p></div>' : '') +
         (a.message ? '<p>“' + esc(a.message) + '”</p>' : '') +
         '<div class="actions-row"><select onchange="App.setAppStatus(\'' + a.id + '\', this.value)" aria-label="Application status">' +
@@ -1192,6 +1256,8 @@ function viewEmployerDashboard(tab, q) {
         '<button class="btn small secondary" type="button" onclick="App.startThread(\'' + a.jobId + '\',\'' + w.id + '\')">Message</button>' +
         '<a class="btn small ghost" href="#/workers/' + w.id + '">View profile</a></div></div>';
     }).join('');
+  } else if (tab === 'alerts') {
+    html += emailPreferences(u);
   } else if (tab === 'saved') {
     var favs = db.favorites.filter(function (x) { return x.employerId === u.id; })
       .map(function (x) { return findUser(x.workerId); }).filter(Boolean);
@@ -1206,6 +1272,7 @@ function viewEmployerDashboard(tab, q) {
         return '<option value="' + s + '"' + (u.companySize === s ? ' selected' : '') + '>' + s + '</option>';
       }).join('') + '</select></label>' +
       '<label>City<input name="city" required value="' + esc(u.city) + '"></label>' +
+      '<label>State (2-letter abbreviation)<input name="state" required pattern="[A-Za-z]{2}" maxlength="2" value="' + esc(u.state || '') + '"></label>' +
       '<label>About the company<textarea name="about">' + esc(u.about || '') + '</textarea></label>' +
       '<button class="btn block" type="submit">Save company profile</button></form></div></div>';
   }
@@ -1225,6 +1292,7 @@ function viewPostJob() {
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
     '<label>City<input name="city" required value="' + esc(u.city || '') + '"></label>' +
     '<label>ZIP<input name="zip" value="' + esc(u.zip || '') + '"></label></div>' +
+    '<label>State (2-letter abbreviation)<input name="state" required pattern="[A-Za-z]{2}" maxlength="2" value="' + esc(u.state || '') + '"></label>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
     '<label>Start date<input name="startDate" type="date" required></label>' +
     '<label>Duration<input name="duration" required placeholder="e.g. 3 months"></label></div>' +
@@ -1306,6 +1374,7 @@ function viewSignup(role) {
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
       '<label>City<input name="city" required placeholder="Orlando"></label>' +
       '<label>ZIP<input name="zip" placeholder="32801"></label></div>' +
+      '<label>State (2-letter abbreviation)<input name="state" required pattern="[A-Za-z]{2}" maxlength="2" placeholder="FL"></label>' +
       '<label>Willing to travel (miles)<input name="radius" type="number" min="0" max="200" value="25"></label>' +
       '<label>Primary trade<select name="trade">' + TRADES.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('') + '</select></label>' +
       '<label>Years of experience<input name="experienceYears" type="number" min="0" max="60" value="0"></label>' +
@@ -1329,6 +1398,7 @@ function viewSignup(role) {
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
       '<label>City<input name="city" required placeholder="Orlando"></label>' +
       '<label>ZIP<input name="zip" placeholder="32801"></label></div>' +
+      '<label>State (2-letter abbreviation)<input name="state" required pattern="[A-Za-z]{2}" maxlength="2" placeholder="FL"></label>' +
       '<label>About the company<textarea name="about" placeholder="What kind of work do you do?"></textarea></label>' +
       '<button class="btn block" type="submit">Create subcontractor account</button></form></div>';
   }
@@ -1422,6 +1492,26 @@ function findOrCreateThread(jobId, workerId, employerId) {
 }
 
 var App = {
+  markCatalogVideo: function (id) {
+    var u = currentUser();
+    if (!u || u.role !== 'worker' || !VIDEO_CATALOG.some(function (v) { return v[0] === id; })) return;
+    u.watchedVideos = u.watchedVideos || {};
+    if (!u.watchedVideos[id]) u.watchedVideos[id] = todayISO();
+    saveDB(); setFlash(lang === 'es' ? 'Video marcado como visto en este dispositivo.' : 'Video marked watched on this device.', 'success'); render();
+  },
+  saveEmailPreference: function (e) {
+    e.preventDefault();
+    var u = currentUser();
+    if (!u || (u.role !== 'worker' && u.role !== 'employer')) return false;
+    u.emailPreference = { enabled: formChecked(e.target, 'enabled'), trade: formVal(e.target, 'trade'), location: formVal(e.target, 'location') };
+    saveDB(); setFlash('Preview preference saved on this device. No emails will be sent.', 'info'); render(); return false;
+  },
+  confirmStart: function (appId, response) {
+    var u = currentUser();
+    var a = db.applications.find(function (x) { return x.id === appId; });
+    if (!u || u.role !== 'worker' || !a || a.workerId !== u.id || a.status !== 'hired' || ['confirmed', 'declined'].indexOf(response) < 0) return;
+    a.startConfirmation = response; saveDB(); setFlash('Response saved on this device only.', 'success'); render();
+  },
   toggleLang: function () { App.setLang(lang === 'en' ? 'es' : 'en'); },
   markVideo: function () {
     var u = currentUser();
@@ -1538,7 +1628,7 @@ var App = {
     }
     var res = createUser({
       role: 'worker', name: formVal(f, 'name'), email: formVal(f, 'email'), password: pw,
-      phone: formVal(f, 'phone'), city: formVal(f, 'city'), state: 'FL', zip: formVal(f, 'zip'),
+      phone: formVal(f, 'phone'), city: formVal(f, 'city'), state: formVal(f, 'state').toUpperCase(), zip: formVal(f, 'zip'),
       radius: formVal(f, 'radius'), trade: formVal(f, 'trade'),
       experienceYears: formVal(f, 'experienceYears'),
       payMin: formVal(f, 'payMin'), payMax: formVal(f, 'payMax'), workAuthorized: true
@@ -1556,7 +1646,7 @@ var App = {
     if (pw.length < 6) { setFlash('Password must be at least 6 characters.', 'error'); render(); return false; }
     var res = createUser({
       role: 'employer', name: formVal(f, 'name'), email: formVal(f, 'email'), password: pw,
-      phone: formVal(f, 'phone'), city: formVal(f, 'city'), state: 'FL', zip: formVal(f, 'zip'),
+      phone: formVal(f, 'phone'), city: formVal(f, 'city'), state: formVal(f, 'state').toUpperCase(), zip: formVal(f, 'zip'),
       company: formVal(f, 'company'), companyTrade: formVal(f, 'companyTrade'),
       companySize: formVal(f, 'companySize'), about: formVal(f, 'about')
     });
@@ -1571,7 +1661,7 @@ var App = {
     var u = currentUser();
     var f = e.target;
     u.name = formVal(f, 'name'); u.phone = formVal(f, 'phone');
-    u.city = formVal(f, 'city'); u.zip = formVal(f, 'zip');
+    u.city = formVal(f, 'city'); u.state = formVal(f, 'state').toUpperCase(); u.zip = formVal(f, 'zip');
     u.radius = Number(formVal(f, 'radius')) || 25;
     u.trade = formVal(f, 'trade');
     u.trades = { primary: u.trade, secondary: formMulti(f, 'secondary') };
@@ -1594,7 +1684,7 @@ var App = {
     var u = currentUser();
     var f = e.target;
     u.company = formVal(f, 'company'); u.companyTrade = formVal(f, 'companyTrade');
-    u.companySize = formVal(f, 'companySize'); u.city = formVal(f, 'city');
+    u.companySize = formVal(f, 'companySize'); u.city = formVal(f, 'city'); u.state = formVal(f, 'state').toUpperCase();
     u.about = formVal(f, 'about');
     saveDB();
     setFlash('Company profile saved.', 'success');
@@ -1642,7 +1732,7 @@ var App = {
     var j = createJob(u.id, {
       title: formVal(f, 'title'), trade: formVal(f, 'trade'),
       workersNeeded: formVal(f, 'workersNeeded'), city: formVal(f, 'city'),
-      zip: formVal(f, 'zip'), startDate: formVal(f, 'startDate'),
+      state: formVal(f, 'state').toUpperCase(), zip: formVal(f, 'zip'), startDate: formVal(f, 'startDate'),
       duration: formVal(f, 'duration'), payRate: formVal(f, 'payRate'),
       certsRequired: formChecks(f, 'cert'), authRequired: formChecked(f, 'authRequired'),
       description: formVal(f, 'description')
@@ -1669,7 +1759,9 @@ var App = {
   },
   setAppStatus: function (appId, status) {
     var a = db.applications.find(function (x) { return x.id === appId; });
-    if (!a) return;
+    var u = currentUser();
+    if (!a || !u || u.role !== 'employer' || a.employerId !== u.id || ['applied', 'viewed', 'shortlisted', 'hired', 'declined'].indexOf(status) === -1) return;
+    if (status !== 'hired' || a.status !== 'hired') delete a.startConfirmation;
     a.status = status; saveDB();
     setFlash('Application marked as ' + status + '.', 'success');
     render();
@@ -1782,7 +1874,9 @@ if (typeof module !== 'undefined' && module.exports) {
     login: login, canViewJob: canViewJob, canViewWorker: canViewWorker,
     learningQuiz: App.learningQuiz, learningBadge: learningBadge, viewLearning: viewLearning,
     markVideo: App.markVideo, videoBadge: videoBadge, setLang: App.setLang,
-    toggleLang: App.toggleLang, getLang: function () { return lang; }, spanishText: SPANISH_TEXT
+    toggleLang: App.toggleLang, getLang: function () { return lang; }, spanishText: SPANISH_TEXT,
+    matchesLocation: matchesLocation, confirmStart: App.confirmStart, setAppStatus: App.setAppStatus,
+    markCatalogVideo: App.markCatalogVideo, badgeCollection: badgeCollection, videoCatalog: VIDEO_CATALOG
   };
 }
 })();
