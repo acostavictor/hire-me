@@ -689,7 +689,7 @@ function roleRestriction(section) {
 }
 function viewPricing() {
   return '<section class="hero"><h1>Employer plans</h1><p>Build your crew and organize hiring.</p></section>' +
-    '<div class="notice info">All prototype features are free until February 2027. Pricing, the exact end date, paid subscriptions, and the 30-day trial are not yet configured. No payment details are collected.</div>' +
+    '<div class="notice info">All prototype features are free through January 31, 2027. Paid plans are planned to begin February 1, 2027. Pricing, paid subscriptions, and the 30-day trial are not yet configured. No payment details are collected.</div>' +
     '<div class="grid cols3"><div class="card"><h2>Free</h2><p>Explore job posts and applicants in the prototype.</p></div>' +
     '<div class="card"><h2>Crew</h2><p>Planned: crew requests, applicant pipeline, and start-date tracking.</p><strong>Price to be announced</strong></div>' +
     '<div class="card"><h2>Business</h2><p>Planned: larger teams and additional hiring tools.</p><strong>Price to be announced</strong></div></div>' +

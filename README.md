@@ -124,8 +124,8 @@ the two accounts must be used in the same browser, and no notifications are sent
 The weekly email switch saves a local preview preference only; no subscriptions,
 scheduled jobs or outgoing email service exist. The pricing screen describes
 planned plans and a 30-day trial; it does not activate a trial, charge users or
-enforce an access end date. Pricing and the exact February 2027 end date remain
-to be decided.
+enforce an access end date. Free access is planned through January 31, 2027,
+with paid plans planned to begin February 1, 2027; prices remain to be decided.
 
 The OSHA catalog links to the construction hazard videos in English and Spanish;
 the full OSHA library remains on OSHA's site. Video completion is self-reported,
