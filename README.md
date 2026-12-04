@@ -114,11 +114,6 @@ Adzuna salaries are annual amounts, so the app shows them as listed (for
 example "$52,000 - $65,000/yr") and never presents an annual salary as an
 hourly rate.
 
-The fetch script filters results by the actual job title and, for more
-ambiguous trades, construction-related context. This is a conservative
-automated filter: it can miss suitable jobs or allow an unrelated one through.
-To check the rules, run `node --test scripts/construction-filter.test.mjs`.
-
 ## Data & privacy
 
 All data lives in the browser's localStorage (`staffing_app_v1` key). There
@@ -127,7 +122,7 @@ data resets the app to the seed data.
 
 ## Deploy to GitHub Pages
 
-1. Create the repo `hire-me` (private) and push these files to the repo root
+1. Create the repo `hire-me` (public) and push these files to the repo root
    (`index.html` must be at the root).
 2. Repo → Settings → Pages → Source: **Deploy from a branch**, Branch:
    `main`, Folder: `/ (root)`.

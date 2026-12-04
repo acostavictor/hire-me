@@ -5,8 +5,7 @@
 (function () {
 'use strict';
 
-/* APP NAME — decided Dec 2, 2026: HireMe. GitHub repo: hire-me (private).
-   Change this ONE constant to rename the app everywhere. */
+/* App name. Update the logo artwork and manifest when changing the brand. */
 var APP_NAME = 'FastHire';
 
 /* ---------------- constants ---------------- */
@@ -885,7 +884,7 @@ function viewJobDetail(id) {
 
   if (j.external) {
     html += '<div class="card"><h3>Apply to this job</h3>' +
-      '<p>This is an external posting from Adzuna. You apply on their site, not in HireMe, and your HireMe profile is not sent.</p>' +
+      '<p>This is an external posting from Adzuna. You apply on their site, not in FastHire, and your FastHire profile is not sent.</p>' +
       '<p><a class="btn" href="' + esc(j.applyUrl) + '" target="_blank" rel="noopener">Apply on Adzuna</a></p>' +
       '<p class="muted small">Opens Adzuna in a new tab.</p></div>';
     return html;

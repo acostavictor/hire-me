@@ -3,7 +3,7 @@
 Paste this into an AI app builder (v0, Lovable, Bolt, Cursor, or similar) to build the web application. Drafted Dec 2, 2026.
 
 ```
-You are a senior full-stack developer and a construction industry HR specialist. Build a web application called HireMe - an Indeed-style job marketplace just for construction workers and the subcontractors who hire them.
+You are a senior full-stack developer and a construction industry HR specialist. Build a web application called FastHire - an Indeed-style job marketplace just for construction workers and the subcontractors who hire them.
 
 THE PROBLEM
 Construction subcontractors struggle to find legal, trained, available workers fast. Workers in the trades have no single place to show their trade, training, and work authorization. This app connects both sides.
