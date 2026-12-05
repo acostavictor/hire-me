@@ -147,3 +147,16 @@ test('prototype worker profile fields are validated and remain owner-only', asyn
   await assertFails(updateDoc(target,{availability:'invalid'}));
   await assertFails(updateDoc(target,{workAuthorized:'yes'}));
 });
+test('public worker previews are opt-in, limited and removable', async () => {
+  const { collection, getDocs, query, where, deleteDoc } = await import('firebase/firestore');
+  const visitor=env.unauthenticatedContext().firestore();
+  const item={trade:'Painter',city:'Orlando',state:'FL',available:true};
+  await assertSucceeds(getDoc(doc(worker,'publicWorkerPreviews/worker-a')));
+  await assertFails(getDoc(doc(visitor,'workerCards/worker-a')));
+  await assertFails(setDoc(doc(worker,'publicWorkerPreviews/worker-a'),{...item,phone:'555-1234'}));
+  await assertFails(setDoc(doc(otherEmployer,'publicWorkerPreviews/worker-a'),item));
+  await assertSucceeds(setDoc(doc(worker,'publicWorkerPreviews/worker-a'),item));
+  await assertSucceeds(getDocs(query(collection(visitor,'publicWorkerPreviews'),where('available','==',true))));
+  await assertFails(getDocs(collection(visitor,'publicWorkerPreviews')));
+  await assertSucceeds(deleteDoc(doc(worker,'publicWorkerPreviews/worker-a')));
+});

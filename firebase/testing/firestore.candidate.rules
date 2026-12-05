@@ -56,6 +56,16 @@ service cloud.firestore {
         request.resource.data.name == ownProfile().name;
       allow delete: if owner(userId);
     }
+    // Workers separately opt in to public, contact-free previews.
+    match /publicWorkerPreviews/{userId} {
+      allow get, list: if resource.data.available == true || owner(userId);
+      allow create, update: if owner(userId) && hasRole('worker') &&
+        request.resource.data.keys().hasOnly(['trade','city','state','available']) &&
+        request.resource.data.keys().hasAll(['trade','city','state','available']) &&
+        request.resource.data.trade == ownProfile().trade && request.resource.data.city == ownProfile().city &&
+        request.resource.data.state == ownProfile().state && request.resource.data.available is bool;
+      allow delete: if owner(userId);
+    }
     match /workerCards/{userId} {
       allow get, list: if hasRole('employer') || owner(userId);
       allow create, update: if owner(userId) && hasRole('worker') &&
