@@ -1,0 +1,71 @@
+// Local emulator only: candidate rules are not deployed to Firebase.
+import { readFileSync } from 'node:fs';
+import { test, after } from 'node:test';
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField } from 'firebase/firestore';
+
+const env = await initializeTestEnvironment({
+  projectId: 'demo-fasthire-rules',
+  firestore: { rules: readFileSync(new URL('./firestore.candidate.rules', import.meta.url), 'utf8') }
+});
+after(async () => env.cleanup());
+const verified = id => env.authenticatedContext(id, { email_verified: true }).firestore();
+const unverified = id => env.authenticatedContext(id, { email_verified: false }).firestore();
+const profile = role => ({ role, name: 'Demo User', city: 'Orlando', state: 'FL', zip: '32801', trade: 'Painter', alertsEnabled: false });
+const worker = verified('worker-a'), employer = verified('employer-a'), otherEmployer = verified('employer-b');
+const jobData = () => ({ employerId: 'employer-a', title: 'Painter', trade: 'Painter', city: 'Orlando', state: 'FL', zip: '32801', startDate: '2027-01-02', workersNeeded: 2, status: 'open', createdAt: serverTimestamp() });
+
+test('deny unverified access and protect immutable private roles', async () => {
+  await assertFails(setDoc(doc(unverified('worker-a'), 'users/worker-a'), profile('worker')));
+  await assertSucceeds(setDoc(doc(worker, 'users/worker-a'), profile('worker')));
+  await assertFails(getDoc(doc(otherEmployer, 'users/worker-a')));
+  await assertFails(updateDoc(doc(worker, 'users/worker-a'), { role: 'employer' }));
+  await assertFails(updateDoc(doc(worker, 'users/worker-a'), { secret: 'not-allowed' }));
+});
+
+test('only the posting employer can create and change a job', async () => {
+  await assertSucceeds(setDoc(doc(employer, 'users/employer-a'), profile('employer')));
+  await assertSucceeds(setDoc(doc(otherEmployer, 'users/employer-b'), profile('employer')));
+  await assertFails(setDoc(doc(worker, 'jobs/forged'), jobData()));
+  await assertSucceeds(setDoc(doc(employer, 'jobs/job-a'), jobData()));
+  await assertSucceeds(getDoc(doc(worker, 'jobs/job-a')));
+  await assertFails(updateDoc(doc(otherEmployer, 'jobs/job-a'), { status: 'closed' }));
+  await assertFails(updateDoc(doc(employer, 'jobs/job-a'), { employerId: 'employer-b' }));
+});
+
+test('applications remain private to the worker and hiring employer', async () => {
+  const application = { jobId: 'job-a', workerId: 'worker-a', employerId: 'employer-a', status: 'applied', message: 'Hello', createdAt: serverTimestamp() };
+  await assertFails(setDoc(doc(worker, 'applications/wrong-id'), application));
+  await assertFails(setDoc(doc(worker, 'applications/job-a_worker-a'), { ...application, employerId: 'employer-b' }));
+  await assertSucceeds(setDoc(doc(worker, 'applications/job-a_worker-a'), application));
+  await assertFails(getDoc(doc(otherEmployer, 'applications/job-a_worker-a')));
+  await assertFails(updateDoc(doc(worker, 'applications/job-a_worker-a'), { status: 'hired' }));
+  await assertFails(updateDoc(doc(employer, 'applications/job-a_worker-a'), { status: 'hired', startConfirmation: 'confirmed' }));
+  await assertSucceeds(updateDoc(doc(employer, 'applications/job-a_worker-a'), { status: 'hired' }));
+  await assertSucceeds(updateDoc(doc(worker, 'applications/job-a_worker-a'), { startConfirmation: 'confirmed' }));
+  await assertFails(updateDoc(doc(employer, 'applications/job-a_worker-a'), { startConfirmation: 'confirmed' }));
+  await assertSucceeds(updateDoc(doc(employer, 'applications/job-a_worker-a'), { status: 'declined', startConfirmation: deleteField() }));
+});
+
+// Exercise the same async client calls against the emulator rules. This stays
+// local and does not publish the candidate rules or create real users.
+test('candidate client supports the basic hiring flow with isolated queries', async () => {
+  const sdk = await import('firebase/firestore');
+  const { createMarketplace } = await import('../marketplace-client.mjs');
+  const workerClient = createMarketplace(worker, sdk, 'worker-a');
+  const employerClient = createMarketplace(employer, sdk, 'employer-a');
+  const otherClient = createMarketplace(otherEmployer, sdk, 'employer-b');
+  const id = await employerClient.createJob({ title: 'Carpenter', trade: 'Carpenter', city: 'Orlando', state: 'FL', zip: '32801', startDate: '2027-02-01', workersNeeded: 3 });
+  const open = await workerClient.listOpenJobs();
+  if (!open.some(item => item.id === id)) throw new Error('New job missing from open jobs');
+  await workerClient.apply(id, 'employer-a', 'Available');
+  const employerApplications = await employerClient.listApplications('employer');
+  const application = employerApplications.find(item => item.jobId === id);
+  if (!application) throw new Error('Application missing for hiring employer');
+  const unrelated = await otherClient.listApplications('employer');
+  if (unrelated.some(item => item.jobId === id)) throw new Error('Application leaked to another employer');
+  await employerClient.setApplicationStatus(application.id, 'hired');
+  await workerClient.confirmStart(application.id, 'confirmed');
+  const own = await workerClient.listApplications('worker');
+  if (!own.some(item => item.id === application.id && item.startConfirmation === 'confirmed')) throw new Error('Confirmation missing');
+});

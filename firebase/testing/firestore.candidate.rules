@@ -1,0 +1,62 @@
+// Candidate rules for local emulator tests only. DO NOT deploy these rules.
+// They do not yet cover all FastHire features or production abuse controls.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function owner(id) { return verified() && request.auth.uid == id; }
+    function ownProfile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasRole(role) { return verified() && ownProfile().role == role; }
+    function job(jobId) { return get(/databases/$(database)/documents/jobs/$(jobId)).data; }
+    function validProfile(d) {
+      return d.keys().hasOnly(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled']) &&
+        d.keys().hasAll(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled']) &&
+        d.role in ['worker', 'employer'] && d.name is string && d.name.size() > 0 && d.name.size() <= 100 &&
+        d.city is string && d.city.size() <= 100 && d.state is string && d.state.size() == 2 &&
+        d.zip is string && d.zip.size() <= 10 && d.trade is string && d.trade.size() <= 100 && d.alertsEnabled is bool;
+    }
+    match /users/{userId} {
+      allow get: if owner(userId);
+      allow list, delete: if false;
+      allow create: if owner(userId) && validProfile(request.resource.data);
+      allow update: if owner(userId) && validProfile(request.resource.data) && request.resource.data.role == resource.data.role;
+    }
+    match /jobs/{jobId} {
+      allow get, list: if verified() && (resource.data.status == 'open' || resource.data.employerId == request.auth.uid);
+      allow create: if hasRole('employer') && request.resource.data.keys().hasOnly(['employerId','title','trade','city','state','zip','startDate','workersNeeded','status','createdAt']) &&
+        request.resource.data.keys().hasAll(['employerId','title','trade','city','state','zip','startDate','workersNeeded','status','createdAt']) &&
+        request.resource.data.employerId == request.auth.uid && request.resource.data.status == 'open' &&
+        request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 160 &&
+        request.resource.data.trade is string && request.resource.data.trade.size() <= 100 &&
+        request.resource.data.city is string && request.resource.data.city.size() <= 100 &&
+        request.resource.data.state is string && request.resource.data.state.size() == 2 &&
+        request.resource.data.zip is string && request.resource.data.zip.size() <= 10 &&
+        request.resource.data.startDate is string && request.resource.data.startDate.size() == 10 &&
+        request.resource.data.workersNeeded is int && request.resource.data.workersNeeded >= 1 && request.resource.data.workersNeeded <= 100 &&
+        request.resource.data.createdAt == request.time;
+      allow update: if hasRole('employer') && resource.data.employerId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status in ['open','closed','filled'];
+      allow delete: if false;
+    }
+    match /applications/{applicationId} {
+      allow get, list: if verified() && (resource.data.workerId == request.auth.uid || resource.data.employerId == request.auth.uid);
+      allow create: if hasRole('worker') && request.resource.data.keys().hasOnly(['jobId','workerId','employerId','status','message','createdAt']) &&
+        request.resource.data.keys().hasAll(['jobId','workerId','employerId','status','message','createdAt']) &&
+        request.resource.data.workerId == request.auth.uid && request.resource.data.jobId is string &&
+        applicationId == request.resource.data.jobId + '_' + request.auth.uid &&
+        job(request.resource.data.jobId).status == 'open' && job(request.resource.data.jobId).employerId == request.resource.data.employerId &&
+        request.resource.data.status == 'applied' && request.resource.data.message is string && request.resource.data.message.size() <= 2000 && request.resource.data.createdAt == request.time;
+      allow update: if verified() && (
+        (hasRole('employer') && resource.data.employerId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','startConfirmation']) &&
+          !request.resource.data.keys().hasAny(['startConfirmation']) && request.resource.data.status in ['viewed','shortlisted','hired','declined']) ||
+        (hasRole('worker') && resource.data.workerId == request.auth.uid && resource.data.status == 'hired' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['startConfirmation']) && request.resource.data.startConfirmation in ['confirmed','declined'])
+      );
+      allow delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

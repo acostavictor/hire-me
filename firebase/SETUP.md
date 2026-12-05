@@ -105,3 +105,24 @@ applicant details or publish it as a working hiring service.
 - [Firestore security rules](https://firebase.google.com/docs/firestore/security/get-started)
 - [Firebase Cloud Functions billing](https://firebase.google.com/docs/functions/faq-and-troubleshooting)
 - [HostGator mail policy](https://www.hostgator.com/help/article/mail-policy-and-limits)
+
+## Local work in progress
+
+The repository now contains experimental `email-auth.mjs`,
+`marketplace-client.mjs`, and `weekly-digest.mjs` modules. They are not
+connected to the existing site. The candidate Firestore rules in
+`testing/firestore.candidate.rules` are only for local testing: do not deploy
+them. They cover a small initial job/application flow, not the complete
+application, production abuse prevention, worker discovery or training data.
+
+Unit tests can be run from the repository root with
+`node --test scripts/*.test.cjs scripts/*.test.mjs`. Firestore rules are tested
+with a local Firestore emulator, not against the real database; install the
+pinned dependencies in `firebase/testing`, make Java 21 available, and run
+`npx firebase emulators:exec --only firestore --project demo-fasthire-rules --config firebase.emulator.json "node --test rules.test.mjs"`
+from that directory. The emulator downloads separately on first use.
+
+The verified HostGator mailbox exists, but SMTP credentials must only be added
+to a server-side secret store. Firebase verification messages and the separate
+welcome/digest workflow need their own setup and end-to-end delivery tests.
+No welcome emails or weekly digests are sent by these experimental modules.
