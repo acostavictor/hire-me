@@ -19,12 +19,20 @@ service cloud.firestore {
         d.fallQuizPassed is bool && d.certificationNote is string && d.certificationNote.size() <= 1000;
     }
     function validProfile(d) {
-      return d.keys().hasOnly(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled', 'secondaryTrades', 'hourlyRate', 'emailDigestConsentVersion']) &&
+      return d.keys().hasOnly(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled', 'secondaryTrades', 'hourlyRate', 'emailDigestConsentVersion', 'radius', 'experienceYears', 'payMin', 'payMax', 'availability', 'availableFrom', 'workAuthorized']) &&
         d.keys().hasAll(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled']) &&
         d.role in ['worker', 'employer'] && d.name is string && d.name.size() > 0 && d.name.size() <= 100 &&
         d.city is string && d.city.size() <= 100 && d.state is string && d.state.size() == 2 &&
         d.zip is string && d.zip.size() <= 10 && d.trade is string && d.trade.size() <= 100 && d.alertsEnabled is bool &&
         (!('emailDigestConsentVersion' in d) || (d.emailDigestConsentVersion in ['', '2026-12'] && (d.emailDigestConsentVersion == '' || d.alertsEnabled == true))) &&
+        (!('radius' in d) || (d.role == 'worker' && d.radius is number && d.radius >= 0 && d.radius <= 200)) &&
+        (!('experienceYears' in d) || (d.role == 'worker' && d.experienceYears is number && d.experienceYears >= 0 && d.experienceYears <= 60)) &&
+        (!('payMin' in d) || (d.role == 'worker' && (d.payMin == null || (d.payMin is number && d.payMin >= 0 && d.payMin <= 1000)))) &&
+        (!('payMax' in d) || (d.role == 'worker' && (d.payMax == null || (d.payMax is number && d.payMax >= 0 && d.payMax <= 1000)))) &&
+        (!('payMin' in d) || !('payMax' in d) || d.payMin == null || d.payMax == null || d.payMin <= d.payMax) &&
+        (!('availability' in d) || (d.role == 'worker' && d.availability in ['now','date','no'])) &&
+        (!('availableFrom' in d) || (d.role == 'worker' && d.availableFrom is string && (d.availableFrom.size() == 0 || d.availableFrom.size() == 10))) &&
+        (!('workAuthorized' in d) || (d.role == 'worker' && d.workAuthorized is bool)) &&
         (!('secondaryTrades' in d) || (d.role == 'worker' && d.secondaryTrades is string && d.secondaryTrades.size() <= 300)) &&
         (!('hourlyRate' in d) || (d.role == 'worker' && (d.hourlyRate == null || (d.hourlyRate is number && d.hourlyRate > 0 && d.hourlyRate <= 1000))));
     }

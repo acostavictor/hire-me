@@ -135,3 +135,15 @@ test('email consent is optional, owner-controlled, and version validated', async
   await assertFails(updateDoc(doc(worker,'users/worker-a'),{alertsEnabled:false,emailDigestConsentVersion:'2026-12'}));
   await assertSucceeds(updateDoc(doc(worker,'users/worker-a'),{alertsEnabled:false,emailDigestConsentVersion:''}));
 });
+
+test('prototype worker profile fields are validated and remain owner-only', async () => {
+  const target=doc(worker,'users/worker-a');
+  const fields={radius:25,experienceYears:8,payMin:20,payMax:35,availability:'date',availableFrom:'2027-01-01',workAuthorized:true};
+  await assertSucceeds(updateDoc(target,fields));
+  await assertFails(getDoc(doc(otherEmployer,'users/worker-a')));
+  await assertFails(updateDoc(target,{radius:201}));
+  await assertFails(updateDoc(target,{experienceYears:61}));
+  await assertFails(updateDoc(target,{payMin:50,payMax:10}));
+  await assertFails(updateDoc(target,{availability:'invalid'}));
+  await assertFails(updateDoc(target,{workAuthorized:'yes'}));
+});
