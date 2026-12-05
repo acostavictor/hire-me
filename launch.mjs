@@ -1,4 +1,4 @@
-import { adzunaPay, adzunaLocation } from './adzuna-display.mjs';
+import { adzunaPay, adzunaLocation, adzunaSummary } from './adzuna-display.mjs?v=20261205-clean';
 import { testingWorkers } from './testing-workers.mjs';
 import { homeMarkup } from './home.mjs';
 /* Limited-release interface. Data access is enforced by Firestore rules. */
@@ -149,8 +149,8 @@ async function externalJobs() {
 function adzunaCard(j, publicView=false) {
   const location=adzunaLocation(j,language==='es');
   const pay=adzunaPay(j,language==='es');
-  const summary=typeof j.description==='string' ? j.description.trim().slice(0,160) : '';
-  return resultCard(`<h2>${escape(j.title)}</h2><div class="job-meta"><span>${escape(j.trade||'')}</span><span>${escape(location)}</span></div><p class="muted">${escape(j.company||'')}</p><p><span class="pay">${escape(pay)}</span> <span class="badge external">${T('External posting via Adzuna','Anuncio externo de Adzuna')}</span></p><p class="muted small">${T('Pay information from Adzuna; it may be estimated.','Información salarial de Adzuna; puede ser estimada.')}</p>${summary?`<p>${escape(summary)}${j.description.length>160?'…':''}</p>`:''}<p>${T('External job from Adzuna.','Empleo externo de Adzuna.')}</p>${publicView?`<a href="#/register">${T('Create a worker account to continue','Crea una cuenta de trabajador para continuar')}</a>`:`<a class="btn secondary" href="${escape(j.applyUrl)}" target="_blank" rel="noopener noreferrer">${T('View on Adzuna ↗','Ver en Adzuna ↗')}</a>`}`,j,'adzuna');
+  const summary=adzunaSummary(j.description);
+  return resultCard(`<h2>${escape(j.title)}</h2><div class="job-meta"><span>${escape(j.trade||'')}</span><span>${escape(location)}</span></div><p class="muted">${escape(j.company||'')}</p><p><span class="pay">${escape(pay)}</span> <span class="badge external">${T('External posting via Adzuna','Anuncio externo de Adzuna')}</span></p><p class="muted small">${T('Pay information from Adzuna; it may be estimated.','Información salarial de Adzuna; puede ser estimada.')}</p>${summary?`<p>${escape(summary)}</p>`:''}<p>${T('External job from Adzuna.','Empleo externo de Adzuna.')}</p>${publicView?`<a href="#/register">${T('Create a worker account to continue','Crea una cuenta de trabajador para continuar')}</a>`:`<a class="btn secondary" href="${escape(j.applyUrl)}" target="_blank" rel="noopener noreferrer">${T('View on Adzuna ↗','Ver en Adzuna ↗')}</a>`}`,j,'adzuna');
 }
 async function jobsPage() {
   if (profile.role === 'worker') {

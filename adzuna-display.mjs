@@ -12,3 +12,8 @@ export function adzunaPay(job, spanish=false) {
 export function adzunaLocation(job, spanish=false) {
   return [job.city,job.state].filter(x=>typeof x==='string' && x.trim()).join(', ') || (spanish?'Ubicación no indicada':'Location not listed');
 }
+export function adzunaSummary(description, limit=160) {
+  if (typeof description !== 'string') return '';
+  const clean=description.replace(/\\[nr]/g,' ').replace(/\b(?:full\s+)?job\s+description\b\s*[:\-–—]?\s*/gi,' ').replace(/\s+/g,' ').replace(/^[\s:–—-]+/,'').trim();
+  return clean.length>limit ? clean.slice(0,limit).trimEnd()+'…' : clean;
+}
