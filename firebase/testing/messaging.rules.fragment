@@ -1,0 +1,17 @@
+    // Place inside match /applications/{applicationId}; no broad message lists.
+    match /messages/{messageId} {
+      function parentApplication() {
+        return get(/databases/$(database)/documents/applications/$(applicationId)).data;
+      }
+      function participant() {
+        return verified() && (parentApplication().workerId == request.auth.uid || parentApplication().employerId == request.auth.uid);
+      }
+      allow get, list: if participant();
+      allow create: if participant() &&
+        request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt']) &&
+        request.resource.data.keys().hasAll(['senderId', 'text', 'createdAt']) &&
+        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000 &&
+        request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }

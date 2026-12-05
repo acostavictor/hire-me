@@ -19,11 +19,13 @@ service cloud.firestore {
         d.fallQuizPassed is bool && d.certificationNote is string && d.certificationNote.size() <= 1000;
     }
     function validProfile(d) {
-      return d.keys().hasOnly(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled']) &&
+      return d.keys().hasOnly(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled', 'secondaryTrades', 'hourlyRate']) &&
         d.keys().hasAll(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled']) &&
         d.role in ['worker', 'employer'] && d.name is string && d.name.size() > 0 && d.name.size() <= 100 &&
         d.city is string && d.city.size() <= 100 && d.state is string && d.state.size() == 2 &&
-        d.zip is string && d.zip.size() <= 10 && d.trade is string && d.trade.size() <= 100 && d.alertsEnabled is bool;
+        d.zip is string && d.zip.size() <= 10 && d.trade is string && d.trade.size() <= 100 && d.alertsEnabled is bool &&
+        (!('secondaryTrades' in d) || (d.role == 'worker' && d.secondaryTrades is string && d.secondaryTrades.size() <= 300)) &&
+        (!('hourlyRate' in d) || (d.role == 'worker' && (d.hourlyRate == null || (d.hourlyRate is number && d.hourlyRate > 0 && d.hourlyRate <= 1000))));
     }
     match /users/{userId} {
       allow get: if owner(userId);
@@ -48,11 +50,13 @@ service cloud.firestore {
     match /workerCards/{userId} {
       allow get, list: if hasRole('employer') || owner(userId);
       allow create, update: if owner(userId) && hasRole('worker') &&
-        request.resource.data.keys().hasOnly(['name','city','state','zip','trade','available']) &&
+        request.resource.data.keys().hasOnly(['name','city','state','zip','trade','available','secondaryTrades','hourlyRate']) &&
         request.resource.data.keys().hasAll(['name','city','state','zip','trade','available']) &&
         request.resource.data.name == ownProfile().name && request.resource.data.city == ownProfile().city &&
         request.resource.data.state == ownProfile().state && request.resource.data.zip == ownProfile().zip && request.resource.data.trade == ownProfile().trade &&
-        request.resource.data.available is bool;
+        request.resource.data.available is bool &&
+        (!('secondaryTrades' in request.resource.data) || (('secondaryTrades' in ownProfile()) && request.resource.data.secondaryTrades == ownProfile().secondaryTrades)) &&
+        (!('hourlyRate' in request.resource.data) || (('hourlyRate' in ownProfile()) && request.resource.data.hourlyRate == ownProfile().hourlyRate));
       allow delete: if owner(userId);
     }
     // Worker-controlled sharing; all badges and certifications are self-reported.
@@ -92,6 +96,24 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /applications/{applicationId} {
+    // Place inside match /applications/{applicationId}; no broad message lists.
+    match /messages/{messageId} {
+      function parentApplication() {
+        return get(/databases/$(database)/documents/applications/$(applicationId)).data;
+      }
+      function participant() {
+        return verified() && (parentApplication().workerId == request.auth.uid || parentApplication().employerId == request.auth.uid);
+      }
+      allow get, list: if participant();
+      allow create: if participant() &&
+        request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt']) &&
+        request.resource.data.keys().hasAll(['senderId', 'text', 'createdAt']) &&
+        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000 &&
+        request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
       allow get, list: if verified() && (resource.data.workerId == request.auth.uid || resource.data.employerId == request.auth.uid);
       allow create: if hasRole('worker') && request.resource.data.keys().hasOnly(['jobId','workerId','employerId','status','message','createdAt']) &&
         request.resource.data.keys().hasAll(['jobId','workerId','employerId','status','message','createdAt']) &&
@@ -107,6 +129,17 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['startConfirmation']) && request.resource.data.startConfirmation in ['confirmed','declined'])
       );
       allow delete: if false;
+    }
+    match /reviews/{reviewId} {
+      function application() { return get(/databases/$(database)/documents/applications/$(reviewId)).data; }
+      allow get, list: if verified() && (resource.data.workerId == request.auth.uid || resource.data.employerId == request.auth.uid);
+      allow create: if hasRole('employer') && request.resource.data.keys().hasOnly(['applicationId','workerId','employerId','jobTitle','rating','comment','createdAt']) &&
+        request.resource.data.keys().hasAll(['applicationId','workerId','employerId','jobTitle','rating','comment','createdAt']) &&
+        request.resource.data.applicationId == reviewId && request.resource.data.employerId == request.auth.uid &&
+        application().employerId == request.auth.uid && application().workerId == request.resource.data.workerId && application().status == 'hired' && application().startConfirmation == 'confirmed' &&
+        request.resource.data.jobTitle == job(application().jobId).title && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 &&
+        request.resource.data.comment is string && request.resource.data.comment.size() > 0 && request.resource.data.comment.size() <= 1000 && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
     match /{document=**} { allow read, write: if false; }
   }

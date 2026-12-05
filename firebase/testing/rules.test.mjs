@@ -97,6 +97,20 @@ test('only employers can search opted-in worker cards and workers own their list
   await assertSucceeds(getDocs(query(collection(employer, 'workerCards'), where('available', '==', true))));
 });
 
+test('worker wage and secondary trades are valid and match the discoverable card', async () => {
+  await assertFails(updateDoc(doc(worker, 'users/worker-a'), { hourlyRate: -1 }));
+  await assertFails(updateDoc(doc(worker, 'users/worker-a'), { hourlyRate: 1001 }));
+  await assertFails(updateDoc(doc(worker, 'users/worker-a'), { secondaryTrades: 'x'.repeat(301) }));
+  await assertFails(updateDoc(doc(employer, 'users/employer-a'), { hourlyRate: 30 }));
+  await assertSucceeds(updateDoc(doc(worker, 'users/worker-a'), { hourlyRate: 32.5, secondaryTrades: 'Drywall, Framing' }));
+  const details = { name: 'Demo User', city: 'Orlando', state: 'FL', zip: '32801', trade: 'Painter', available: true, hourlyRate: 32.5, secondaryTrades: 'Drywall, Framing' };
+  await assertFails(setDoc(doc(worker, 'workerCards/worker-a'), { ...details, hourlyRate: 99 }));
+  await assertFails(setDoc(doc(worker, 'workerCards/worker-a'), { ...details, secondaryTrades: 'Electrician' }));
+  await assertSucceeds(setDoc(doc(worker, 'workerCards/worker-a'), details));
+  const visible = await assertSucceeds(getDoc(doc(employer, 'workerCards/worker-a')));
+  if (visible.data().hourlyRate !== 32.5) throw new Error('Expected employer to see the worker-provided wage');
+});
+
 test('learning progress is private and shared only when the worker opts in', async () => {
   const { writeBatch, collection, getDocs } = await import('firebase/firestore');
   const data = { watched: ['floor', 'roof'], fallQuizPassed: true, certificationNote: 'OSHA 10 (self-reported)' };

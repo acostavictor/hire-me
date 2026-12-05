@@ -1,0 +1,8 @@
+{
+  "name": "fasthire-digest-service",
+  "private": true,
+  "type": "module",
+  "scripts": {"test":"node --test *.test.mjs", "digest":"node digest.mjs", "unsubscribe":"node unsubscribe.mjs"},
+  "dependencies": {"firebase-admin":"^13.0.0", "nodemailer":"^7.0.0"},
+  "engines": {"node": ">=20"}
+}
