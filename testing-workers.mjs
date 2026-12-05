@@ -1,0 +1,6 @@
+// Fictional fixture data shown only when testing mode is explicitly enabled.
+const cities=[['Orlando','32801'],['Kissimmee','34741'],['Sanford','32771'],['Apopka','32703'],['Winter Park','32789'],['Ocoee','34761'],['Clermont','34711'],['Lakeland','33801'],['Tampa','33602'],['Daytona Beach','32114'],['Deltona','32725'],['Ocala','34471'],['Altamonte Springs','32701'],['Winter Garden','34787'],['St. Cloud','34769']];
+const trades=['Carpenter','Electrician','HVAC Technician','Plumber','Welder','Painter','Roofer','Drywall Installer','Framer','Ironworker','Concrete Finisher','General Laborer'];
+const first=['Alex','Jordan','Taylor','Morgan','Riley','Casey','Avery','Jamie','Cameron','Drew','Parker','Quinn'];
+const last=['Rivera','Torres','Brooks','Santos','Harris','Cruz','Bennett','Ramirez','Coleman','Vega'];
+export const testingWorkers = Array.from({length:60},(_,i)=>({id:`test-worker-${String(i+1).padStart(3,'0')}`,name:`${first[i%first.length]} ${last[Math.floor(i/first.length)%last.length]}`,trade:trades[i%trades.length],secondaryTrades:trades[(i+3)%trades.length],city:cities[i%cities.length][0],state:'FL',zip:cities[i%cities.length][1],hourlyRate:18+(i%15)*2,available:true,testing:true}));
