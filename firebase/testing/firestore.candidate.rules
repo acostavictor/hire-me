@@ -23,6 +23,19 @@ service cloud.firestore {
       allow create: if owner(userId) && validProfile(request.resource.data);
       allow update: if owner(userId) && validProfile(request.resource.data) && request.resource.data.role == resource.data.role;
     }
+    // Contact fields are kept outside public profiles. Only verified accounts
+    // with a completed profile can read an individual contact record; bulk
+    // listing is forbidden. These candidate rules are not deployed.
+    match /contacts/{userId} {
+      allow get: if verified() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow list: if false;
+      allow create, update: if owner(userId) &&
+        request.resource.data.keys().hasOnly(['email', 'phone']) &&
+        request.resource.data.keys().hasAll(['email', 'phone']) &&
+        request.resource.data.email is string && request.resource.data.email.size() <= 254 &&
+        request.resource.data.phone is string && request.resource.data.phone.size() <= 40;
+      allow delete: if owner(userId);
+    }
     match /jobs/{jobId} {
       allow get, list: if verified() && (resource.data.status == 'open' || resource.data.employerId == request.auth.uid);
       allow create: if hasRole('employer') && request.resource.data.keys().hasOnly(['employerId','title','trade','city','state','zip','startDate','workersNeeded','status','createdAt']) &&

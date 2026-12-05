@@ -1055,7 +1055,8 @@ function viewWorkerProfile(id) {
     (u.workAuthorized && u.authDate ? ' <span class="muted small">Confirmed ' + esc(fmtDate(u.authDate)) + '</span>' : '') + '</p>' +
     '<p><strong>' + (u.experienceYears || 0) + ' years of experience</strong>' +
     (r ? ' · <span class="stars">' + stars(r.avg) + '</span> ' + r.avg + ' (' + r.count + ' review' + (r.count === 1 ? '' : 's') + ')' : ' · No reviews yet') + '</p>' +
-    '<dl class="kv"><dt>Phone</dt><dd>' + esc(u.phone || '—') + '</dd><dt>Email</dt><dd>' + esc(u.email) + '</dd></dl></div>';
+    (me ? '<dl class="kv"><dt>Phone</dt><dd>' + esc(u.phone || '—') + '</dd><dt>Email</dt><dd>' + esc(u.email) + '</dd></dl>' :
+      '<p class="muted">' + (lang === 'es' ? 'Inicia sesión para ver la información de contacto.' : 'Sign in to see contact information.') + '</p>') + '</div>';
 
   html += '<div class="card"><h3>Training &amp; certifications</h3>' + trainingTable(u, false) +
     '<p class="small muted">Expired certifications are shown as expired. Workers see a reminder before a certification expires.</p></div>';
@@ -1388,6 +1389,9 @@ function viewLogin(notice) {
 function viewSignup(role) {
   var isWorker = role !== 'employer';
   var html = '<div class="form-card"><h1>Create your account</h1>' +
+    '<div class="notice warn" role="note">' + (lang === 'es' ?
+      'Esta es una demostración. Los perfiles no se comparten y no se envían correos. No introduzcas contraseñas ni datos personales reales.' :
+      'This is a demo. Profiles are not shared and no emails are sent. Do not enter real passwords or personal information.') + '</div>' +
     '<div class="tabs"><button type="button" class="tab' + (isWorker ? ' active' : '') + '" onclick="go(\'#/signup?role=worker\')">I am a worker</button>' +
     '<button type="button" class="tab' + (!isWorker ? ' active' : '') + '" onclick="go(\'#/signup?role=employer\')">I hire workers</button></div>';
   if (isWorker) {
@@ -1669,7 +1673,7 @@ var App = {
     });
     if (res.error) { setFlash(res.error, 'error'); render(); return false; }
     session = { userId: res.user.id }; store.set(LS_SESSION, session);
-    setFlash('Welcome to ' + APP_NAME + ', ' + res.user.name.split(' ')[0] + '! Your profile is live.', 'success');
+    setFlash('Demo profile saved on this device only. It is not visible to other people.', 'info');
     go('#/dashboard?tab=training');
     return false;
   },
@@ -1686,7 +1690,7 @@ var App = {
     });
     if (res.error) { setFlash(res.error, 'error'); render(); return false; }
     session = { userId: res.user.id }; store.set(LS_SESSION, session);
-    setFlash('Welcome to ' + APP_NAME + '! Post your first job to start hiring.', 'success');
+    setFlash('Demo account saved on this device only. Job posts are not shared.', 'info');
     go('#/employer/new');
     return false;
   },
@@ -1905,7 +1909,7 @@ if (typeof module !== 'undefined' && module.exports) {
     setExternalJobs: setExternalJobs, getExternalJobs: getExternalJobs,
     getDB: function () { return db; },
     resetDB: function () { db = seedDB(); saveDB(); return db; },
-    login: login, canViewJob: canViewJob, canViewWorker: canViewWorker,
+    login: login, logout: logout, canViewJob: canViewJob, canViewWorker: canViewWorker, viewWorkerProfile: viewWorkerProfile,
     learningQuiz: App.learningQuiz, learningBadge: learningBadge, viewLearning: viewLearning,
     markVideo: App.markVideo, videoBadge: videoBadge, setLang: App.setLang,
     toggleLang: App.toggleLang, getLang: function () { return lang; }, spanishText: SPANISH_TEXT,

@@ -69,3 +69,14 @@ test('candidate client supports the basic hiring flow with isolated queries', as
   const own = await workerClient.listApplications('worker');
   if (!own.some(item => item.id === application.id && item.startConfirmation === 'confirmed')) throw new Error('Confirmation missing');
 });
+
+test('contact records require a verified signed-in account and cannot be listed', async () => {
+  const { collection, getDocs } = await import('firebase/firestore');
+  await assertSucceeds(setDoc(doc(worker, 'contacts/worker-a'), { email: 'worker@example.test', phone: '555-0100' }));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'contacts/worker-a')));
+  await assertFails(getDoc(doc(unverified('employer-a'), 'contacts/worker-a')));
+  await assertFails(getDoc(doc(verified('no-profile'), 'contacts/worker-a')));
+  await assertSucceeds(getDoc(doc(employer, 'contacts/worker-a')));
+  await assertFails(getDocs(collection(employer, 'contacts')));
+  await assertFails(setDoc(doc(otherEmployer, 'contacts/worker-a'), { email: 'other@example.test', phone: '' }));
+});
