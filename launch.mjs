@@ -1,3 +1,4 @@
+import { adzunaPay, adzunaLocation } from './adzuna-display.mjs';
 import { testingWorkers } from './testing-workers.mjs';
 import { homeMarkup } from './home.mjs';
 /* Limited-release interface. Data access is enforced by Firestore rules. */
@@ -145,11 +146,17 @@ async function externalJobs() {
     return {jobs,updated:feed.fetchedAt||''};
   } catch(_) {return {jobs:[],updated:'',unavailable:true};}
 }
+function adzunaCard(j, publicView=false) {
+  const location=adzunaLocation(j,language==='es');
+  const pay=adzunaPay(j,language==='es');
+  const summary=typeof j.description==='string' ? j.description.trim().slice(0,160) : '';
+  return resultCard(`<h2>${escape(j.title)}</h2><p>${escape(j.trade||'')}</p><p>${escape(j.company||'')} · ${escape(location)}</p><p><strong>${escape(pay)}</strong></p><p class="muted small">${T('Pay information from Adzuna; it may be estimated.','Información salarial de Adzuna; puede ser estimada.')}</p>${summary?`<p>${escape(summary)}${j.description.length>160?'…':''}</p>`:''}<p>${T('External job from Adzuna.','Empleo externo de Adzuna.')}</p>${publicView?`<a href="#/register">${T('Create a worker account to continue','Crea una cuenta de trabajador para continuar')}</a>`:`<a class="btn secondary" href="${escape(j.applyUrl)}" target="_blank" rel="noopener noreferrer">${T('View on Adzuna ↗','Ver en Adzuna ↗')}</a>`}`,j,'adzuna');
+}
 async function jobsPage() {
   if (profile.role === 'worker') {
     const [jobs,feed] = await Promise.all([documents(query(collection(db,'jobs'),where('status','==','open'))),externalJobs()]);
     const ownCards=jobs.map(j=>resultCard(`<h2>${escape(j.title)}</h2><p>${escape(j.trade)} · ${escape(j.city)}, ${escape(j.state)} ${escape(j.zip)}</p><p>${T('Starts','Comienza')}: ${escape(j.startDate)} · ${T('Workers needed','Trabajadores necesarios')}: ${escape(j.workersNeeded)}</p><div class="launch-actions"><a class="btn" href="#/apply/${encodeURIComponent(j.id)}">${T('View and apply','Ver y solicitar')}</a></div>`,j,'fasthire')).join('');
-    const externalCards=feed.jobs.map(j=>resultCard(`<h2>${escape(j.title)}</h2><p>${escape(j.company||'')} · ${escape(j.city||'')}${j.state?', '+escape(j.state):''}</p><p>${T('External job from Adzuna. Apply on the source website.','Empleo externo de Adzuna. Solicita en el sitio de origen.')}</p><a class="btn secondary" href="${escape(j.applyUrl)}" target="_blank" rel="noopener noreferrer">${T('View on Adzuna ↗','Ver en Adzuna ↗')}</a>`,j,'adzuna')).join('');
+    const externalCards=feed.jobs.map(j=>adzunaCard(j)).join('');
     const update=feed.updated ? `${T('Feed last updated','Última actualización')}: ${escape(feed.updated.slice(0,10))}.` : '';
     page(T('Find jobs','Buscar empleos'),searchFilters(true)+`<p class="muted">${T('FastHire jobs and external results from Adzuna. External listings may have changed or expired.','Empleos de FastHire y resultados externos de Adzuna. Los anuncios externos pueden haber cambiado o expirado.')} ${update} ${feed.unavailable?T('The Adzuna feed is temporarily unavailable.','El servicio de Adzuna no está disponible temporalmente.'):''}</p>`+(ownCards||externalCards ? ownCards+externalCards : card(`<p>${T('No jobs are available right now.','No hay empleos disponibles en este momento.')}</p>`)));
   } else {
@@ -232,7 +239,7 @@ async function saveLearning(data,share) {
   if(share) batch.set(ref('learningShares',user().uid),data); else batch.delete(ref('learningShares',user().uid));
   await batch.commit(); learning=data; learningShared=share;
 }
-async function publicJobsPage() { const feed=await externalJobs(); const cards=feed.jobs.map(j=>resultCard(`<h2>${escape(j.title)}</h2><p>${escape(j.company||'')} · ${escape(j.city||'')}${j.state?', '+escape(j.state):''}</p><p>${T('External job from Adzuna.','Empleo externo de Adzuna.')}</p><a href="#/register">${T('Create a worker account to continue','Crea una cuenta de trabajador para continuar')}</a>`,j,'adzuna')).join(''); page(T('Find jobs','Buscar empleos'),searchFilters(true)+`<p>${T('Preview external job listings. Sign in as a worker to see FastHire jobs and apply.','Vista previa de empleos externos. Inicia sesión como trabajador para ver empleos de FastHire y solicitar.')}</p>`+(cards||card(`<p>${feed.unavailable?T('The job feed is temporarily unavailable.','El servicio de empleos no está disponible temporalmente.'):T('No jobs are available right now.','No hay empleos disponibles en este momento.')}</p>`))); }
+async function publicJobsPage() { const feed=await externalJobs(); const cards=feed.jobs.map(j=>adzunaCard(j,true)).join(''); page(T('Find jobs','Buscar empleos'),searchFilters(true)+`<p>${T('Preview external job listings. Sign in as a worker to see FastHire jobs and apply.','Vista previa de empleos externos. Inicia sesión como trabajador para ver empleos de FastHire y solicitar.')}</p>`+(cards||card(`<p>${feed.unavailable?T('The job feed is temporarily unavailable.','El servicio de empleos no está disponible temporalmente.'):T('No jobs are available right now.','No hay empleos disponibles en este momento.')}</p>`))); }
 async function publicWorkersPage() { const workers=await documents(query(collection(db,'publicWorkerPreviews'),where('available','==',true))); const cards=workers.map(w=>resultCard(`<h2>${escape(w.trade)}</h2><p>${escape(w.city)}, ${escape(w.state)}</p>`,w,'fasthire')).join(''); page(T('Find a crew','Buscar trabajadores'),`<p>${T('Workers choose whether to share these limited previews. Sign in as an employer to see full profiles and contact details.','Los trabajadores eligen si comparten estas vistas limitadas. Inicia sesión como empleador para ver perfiles completos y datos de contacto.')}</p>`+(cards?searchFilters(false)+cards:card(`<p>${T('No public worker previews are available yet.','Aún no hay vistas públicas de trabajadores disponibles.')}</p>`))+`<p><a href="#/register">${T('Create an employer account','Crear una cuenta de empleador')}</a></p>`); }
 let homeObserver;
 function setupHomeReveal() {
