@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Safe starting point: no client access until the real data model and
+    // role-specific authorization have been designed and tested.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

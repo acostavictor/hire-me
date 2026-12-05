@@ -4,10 +4,10 @@ FastHire is currently a localStorage demo. Its accounts are not shared, its pass
 
 ## Suggested architecture
 
-Use a managed authentication and database provider, such as Supabase, alongside the existing HostGator static frontend. Confirm the provider's pricing and terms before creating a production project. Supabase supports Google and Facebook OAuth and email/password login. A comparable managed provider may be substituted after evaluation.
+The selected provider is Firebase Authentication and Firestore alongside the existing HostGator static frontend. The project is on Blaze (pay as you go), so monitor usage and billing. Email/password is enabled in Firebase; the site has not yet been migrated from the localStorage demo. Facebook Login requires a Meta developer app and Firebase provider configuration.
 
 1. Create separate development and production projects. Register the exact HTTPS app origins and narrowly scoped redirect URLs for each environment, including the HostGator address after DNS and SSL are ready.
-2. Configure a Google Cloud OAuth application and a Meta Facebook Login application. Set the provider's exact callback URL in each developer console; configure consent screens, privacy policy, permitted domains and any required Meta review. Store provider client secrets in the auth provider's server-side configuration, never in the website repository or frontend JavaScript.
+2. Configure a Meta Facebook Login application. Register the Firebase callback URL shown in the Firebase console; configure privacy policy, permitted domains and any required Meta review. Store the Facebook app secret in Firebase's provider configuration, never in the website repository or frontend JavaScript. Google sign-in remains optional for a later phase.
 3. Replace the demo login and localStorage session with the provider's supported OAuth flow and secure session handling. Use the provider's published browser key only as intended; never expose a service-role key. Handle canceled sign-in, missing email, unverified email, account recovery and duplicate/linked identities explicitly.
 4. After first sign-in, ask the person to choose worker or employer and complete the appropriate profile. Never trust a browser-selected role for protected operations: the server and database must enforce access rules. Explicitly design account linking and employer verification; a social login alone does not verify a company or employment authorization.
 5. For email/password registration, send a verification message and wait for successful confirmation before enabling verified-only actions. Social providers may supply a verified email and may not follow the same confirmation flow; respect the auth provider's verified-email signal rather than assuming that every Facebook account supplies a verified email.
@@ -24,4 +24,4 @@ Use a managed authentication and database provider, such as Supabase, alongside 
 
 Do not send client secrets, passwords or email-provider credentials in chat. Configure them directly in the relevant provider's secure dashboard.
 
-Official references: [Google login](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [Facebook login](https://supabase.com/docs/guides/auth/social-sign-in/auth-facebook), [production SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [production security checklist](https://supabase.com/docs/guides/security/production-checklist).
+Official references: [Firebase Facebook login](https://firebase.google.com/docs/auth/web/facebook-login), [email verification](https://firebase.google.com/docs/auth/web/manage-users), [Firestore security rules](https://firebase.google.com/docs/firestore/security/get-started), [Firebase pricing](https://firebase.google.com/pricing).
