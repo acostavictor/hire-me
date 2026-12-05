@@ -581,7 +581,7 @@ function applyBranding() {
 var flash = null;
 var ui = {
   jobFilter: {}, workerFilter: {},
-  wTab: 'applications', eTab: 'jobs', aTab: 'overview', empJobSel: ''
+  wTab: 'applications', eTab: 'jobs', aTab: 'overview', empJobSel: '', videoFilter: { query: '', category: '', status: '' }
 };
 function setFlash(msg, type) { flash = { msg: msg, type: type || 'info' }; }
 
@@ -715,22 +715,47 @@ var VIDEO_CATALOG = [
   ['soil','Soil classification','Clasificación del suelo','soil-testing-fnl-eng-web'],['powercrane','Cranes near power lines','Grúas cerca de líneas eléctricas','crane-powerline-fnl-eng-web'],
   ['powerladder','Ladders near power lines','Escaleras cerca de líneas eléctricas','ladder-powerline-fnl-eng-web']
 ];
+function videoCategory(id) {
+  if (['floor','skylight','scaffold','bridge','roof','leadingEdge'].indexOf(id) !== -1) return 'falls';
+  if (['cables','stone'].indexOf(id) !== -1) return 'lifting';
+  if (['backover','crane'].indexOf(id) !== -1) return 'equipment';
+  if (['trench','soil'].indexOf(id) !== -1) return 'excavation';
+  if (['powercrane','powerladder'].indexOf(id) !== -1) return 'electrical';
+  return 'air';
+}
+var VIDEO_CATEGORIES = { falls: ['Falls', 'Caídas'], lifting: ['Lifting & strain', 'Esfuerzo físico'], equipment: ['Moving equipment', 'Maquinaria'], excavation: ['Excavation', 'Excavaciones'], electrical: ['Electrical', 'Electricidad'], air: ['Air hazards', 'Peligros del aire'] };
+function filterVideoCatalog(u, f) {
+  return VIDEO_CATALOG.filter(function (v) {
+    var watched = !!(u && u.watchedVideos && u.watchedVideos[v[0]]);
+    return (!f.query || (v[1] + ' ' + v[2] + ' ' + VIDEO_CATEGORIES[videoCategory(v[0])].join(' ')).toLowerCase().indexOf(f.query.toLowerCase()) !== -1) &&
+      (!f.category || videoCategory(v[0]) === f.category) && (!f.status || (f.status === 'watched' ? watched : !watched));
+  });
+}
 function videoCatalog(u) {
-  return '<div class="card"><h2>' + (lang === 'es' ? 'Catálogo de videos de OSHA' : 'OSHA video catalog') + '</h2><p>' +
-    (lang === 'es' ? 'Elija un tema. Las páginas de OSHA incluyen versiones en inglés y español. Algunas escenas pueden resultar perturbadoras.' : 'Choose a topic. OSHA pages include English and Spanish versions. Some scenes may be disturbing.') + '</p>' +
-    '<p class="small muted">' + (lang === 'es' ? 'El registro es declarado por usted y se guarda solo en este dispositivo.' : 'Viewing is self-reported and saved only on this device.') + '</p>' +
-    '<div class="grid cols3">' + VIDEO_CATALOG.map(function (v) {
+  var es = lang === 'es', f = ui.videoFilter;
+  var count = VIDEO_CATALOG.filter(function (v) { return u && u.watchedVideos && u.watchedVideos[v[0]]; }).length;
+  var next = [1, 5, 10, 25, 50, 100].find(function (n) { return n > count; }) || 100;
+  var filtered = filterVideoCatalog(u, f);
+  return '<section class="learning-library" aria-labelledby="library-title"><div class="learning-heading"><div><p class="learning-eyebrow">' + (es ? 'APRENDA A SU RITMO' : 'LEARN AT YOUR PACE') + '</p><h2 id="library-title">' + (es ? 'Biblioteca de seguridad' : 'Safety video library') + '</h2><p>' + (es ? 'Elija un tema y vea el video en inglés o español en OSHA.' : 'Choose a topic and watch in English or Spanish on OSHA.') + '</p></div>' +
+    '<div class="learning-progress"><strong>' + count + '<span> / ' + VIDEO_CATALOG.length + '</span></strong><span>' + (es ? 'videos marcados como vistos' : 'videos marked watched') + '</span><small>' + (es ? 'Próxima meta: ' : 'Next milestone: ') + next + '</small></div></div>' +
+    '<p class="learning-note">' + (es ? 'Usted marca los videos; no verificamos la reproducción. El progreso se guarda solo en este dispositivo. Algunos videos muestran accidentes mortales.' : 'You mark videos watched; playback is not verified. Progress stays on this device. Some videos depict fatal incidents.') + '</p>' +
+    '<form class="library-filters" onsubmit="return App.filterVideos(event)"><label>' + (es ? 'Buscar videos' : 'Search videos') + '<input name="query" value="' + esc(f.query) + '" placeholder="' + (es ? 'Ej. caídas o excavaciones' : 'e.g. falls or trenches') + '"></label><label>' + (es ? 'Tema' : 'Topic') + '<select name="category"><option value="">' + (es ? 'Todos los temas' : 'All topics') + '</option>' +
+    Object.keys(VIDEO_CATEGORIES).map(function (key) { return '<option value="' + key + '"' + (f.category === key ? ' selected' : '') + '>' + esc(VIDEO_CATEGORIES[key][es ? 1 : 0]) + '</option>'; }).join('') + '</select></label>' +
+    '<label>' + (es ? 'Progreso' : 'Progress') + '<select name="status"><option value="">' + (es ? 'Todos' : 'All videos') + '</option><option value="unwatched"' + (f.status === 'unwatched' ? ' selected' : '') + '>' + (es ? 'Por ver' : 'Not marked watched') + '</option><option value="watched"' + (f.status === 'watched' ? ' selected' : '') + '>' + (es ? 'Vistos' : 'Marked watched') + '</option></select></label><button class="btn" type="submit">' + (es ? 'Buscar' : 'Find videos') + '</button></form>' +
+    '<p class="library-count" role="status">' + filtered.length + (es ? (filtered.length === 1 ? ' video encontrado' : ' videos encontrados') : (filtered.length === 1 ? ' video found' : ' videos found')) + '</p>' +
+    (filtered.length ? '<div class="video-grid">' + filtered.map(function (v, i) {
       var watched = u && u.watchedVideos && u.watchedVideos[v[0]];
-      return '<article class="card"><h3>' + esc(lang === 'es' ? v[2] : v[1]) + '</h3><a class="btn small secondary" href="https://www.osha.gov/vtools/construction/' + v[3] + '" target="_blank" rel="noopener noreferrer">' + (lang === 'es' ? 'Ver en OSHA · English / Español' : 'Watch on OSHA · English / Español') + '</a>' +
-        (u && u.role === 'worker' ? '<p><button class="btn small ghost" type="button" onclick="App.markCatalogVideo(\'' + v[0] + '\')">' + (watched ? (lang === 'es' ? 'Visto ✓' : 'Marked watched ✓') : (lang === 'es' ? 'Marcar como visto' : 'Mark watched')) + '</button></p>' : '') + '</article>';
-    }).join('') + '</div><p><a href="https://www.osha.gov/video" target="_blank" rel="noopener noreferrer">' + (lang === 'es' ? 'Ver toda la biblioteca de videos de OSHA' : 'Browse OSHA’s full video library') + '</a></p></div>';
+      return '<article class="video-card"><div class="video-card-top"><span class="video-symbol" aria-hidden="true">▶</span><span class="video-topic">' + esc(VIDEO_CATEGORIES[videoCategory(v[0])][es ? 1 : 0]) + '</span>' + (watched ? '<span class="video-seen">' + (es ? 'Visto ✓' : 'Watched ✓') + '</span>' : '') + '</div><h3>' + esc(es ? v[2] : v[1]) + '</h3><p>' + (es ? 'Video de OSHA · Inglés y español' : 'OSHA video · English & Spanish') + '</p><div class="video-actions"><a class="btn small secondary" href="https://www.osha.gov/vtools/construction/' + v[3] + '" target="_blank" rel="noopener noreferrer">' + (es ? 'Ver en OSHA ↗' : 'Watch on OSHA ↗') + '</a>' +
+        (u && u.role === 'worker' ? '<button class="btn small ghost" type="button" onclick="App.markCatalogVideo(\'' + v[0] + '\')"' + (watched ? ' disabled' : '') + '>' + (watched ? (es ? 'Visto ✓' : 'Marked watched ✓') : (es ? 'Marcar como visto' : 'Mark watched')) + '</button>' : '') + '</div></article>';
+    }).join('') + '</div>' : '<div class="card empty">' + (es ? 'No hay videos con esos filtros. Pruebe otro tema o búsqueda.' : 'No videos match. Try another topic or search.') + '</div>') +
+    '<p class="library-footer"><a href="https://www.osha.gov/video" target="_blank" rel="noopener noreferrer">' + (es ? 'Ver la biblioteca completa de OSHA ↗' : 'Explore OSHA’s full video library ↗') + '</a></p></section>';
 }
 function viewLearning() {
   var u = currentUser();
   var done = u && u.learningBadges && u.learningBadges.fallAwarenessV2;
-  return '<section class="hero"><h1>Free jobsite learning</h1><p>Build safety awareness, one short lesson at a time.</p></section>' +
+  return '<section class="learning-hero"><div><p class="learning-eyebrow">' + (lang === 'es' ? 'APRENDA. PRACTIQUE. PROGRESE.' : 'LEARN. PRACTICE. GROW.') + '</p><h1>' + (lang === 'es' ? 'Aprendizaje gratuito para la obra' : 'Learn something new today.') + '</h1><p>' + (lang === 'es' ? 'Videos de seguridad, práctica y metas para su jornada.' : 'Safety videos, practice and milestones for your workday.') + '</p><button class="btn" type="button" onclick="App.goLibrary()">' + (lang === 'es' ? 'Explorar videos' : 'Explore videos') + '</button></div><div class="learning-hero-mark" aria-hidden="true">▶</div></section>' +
     '<div class="notice warn"><strong>Awareness only.</strong> This activity is not OSHA 10, a certification, or a substitute for employer-provided or site-specific training. Video viewing and identity are not verified. Progress stays on this device.</div>' +
-    '<div class="card"><h2>Fall awareness: leading edges</h2><p>This OSHA video includes a simulated fatal incident that some viewers may find upsetting.</p>' +
+    videoCatalog(u) + '<details class="learning-detail"><summary>' + (lang === 'es' ? 'Lección destacada: prevención de caídas y cuestionario' : 'Featured lesson: fall awareness and quiz') + '</summary><div class="card"><h2>Fall awareness: leading edges</h2><p>This OSHA video includes a simulated fatal incident that some viewers may find upsetting.</p>' +
     '<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/xTSXFHlfyrg" title="OSHA: Falls in construction, leading edge work" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
     (u && u.role === 'worker' ? '<p><button class="btn ghost" type="button" onclick="App.markVideo()">' + (videoWatched(u) ? (lang === 'es' ? 'Video marcado como visto ✓' : 'Video marked as watched ✓') : (lang === 'es' ? 'Marcar video como visto' : 'Mark video as watched')) + '</button></p><p class="small muted">' + (lang === 'es' ? 'Usted marca el video como visto; no verificamos su reproducción.' : 'You mark the video as watched; playback is not verified.') + '</p>' : '') +
     '<p class="small muted">Video streamed through YouTube. <a href="https://www.osha.gov/vtools/construction/falls-leading-edge-fnl-eng-web-transcript" target="_blank" rel="noopener noreferrer">Read the OSHA transcript</a>. If the player is unavailable, <a href="https://www.osha.gov/vtools/construction/falls-leading-edge-fnl-eng-web" target="_blank" rel="noopener noreferrer">open the OSHA video page</a>.</p>' +
@@ -742,8 +767,8 @@ function viewLearning() {
     quizQuestion('q3', '3. Who must select and provide required fall protection for employees?', 'The employer.', 'Each worker must purchase it independently.') +
     quizQuestion('q4', '4. Does this quiz replace required jobsite-specific safety training?', 'No. Follow your employer’s site-specific training and procedures.', 'Yes. A quiz badge replaces all required training.') +
     '<button class="btn" type="submit">Check my answers</button><p class="quiz-feedback" role="status" aria-live="polite"></p></form>' +
-    (!u || u.role !== 'worker' ? '<p class="small muted">Sign in as a worker to save a quiz badge on this device.</p>' : '') + '</div>' +
-    videoCatalog(u) + '<div class="card"><h2>OSHA 10 &amp; 30 study flashcards</h2><p>Practice general construction safety concepts. These cards are not an official OSHA course, exam, or completion card. OSHA 30 also covers supervisory responsibilities; use an authorized provider for the full course.</p>' +
+    (!u || u.role !== 'worker' ? '<p class="small muted">Sign in as a worker to save a quiz badge on this device.</p>' : '') + '</div></details>' +
+    '<div class="card"><h2>OSHA 10 &amp; 30 study flashcards</h2><p>Practice general construction safety concepts. These cards are not an official OSHA course, exam, or completion card. OSHA 30 also covers supervisory responsibilities; use an authorized provider for the full course.</p>' +
     flashcards() + '<p class="small"><a href="https://www.osha.gov/training/outreach" target="_blank" rel="noopener noreferrer">Learn about OSHA Outreach training</a></p></div>';
 }
 
@@ -1492,12 +1517,21 @@ function findOrCreateThread(jobId, workerId, employerId) {
 }
 
 var App = {
+  goLibrary: function () { var target = document.getElementById('library-title'); if (target) { target.setAttribute('tabindex', '-1'); target.focus(); } },
+  filterVideos: function (e) {
+    e.preventDefault();
+    ui.videoFilter = { query: formVal(e.target, 'query').trim(), category: formVal(e.target, 'category'), status: formVal(e.target, 'status') };
+    render();
+    App.goLibrary();
+    return false;
+  },
   markCatalogVideo: function (id) {
     var u = currentUser();
     if (!u || u.role !== 'worker' || !VIDEO_CATALOG.some(function (v) { return v[0] === id; })) return;
     u.watchedVideos = u.watchedVideos || {};
     if (!u.watchedVideos[id]) u.watchedVideos[id] = todayISO();
     saveDB(); setFlash(lang === 'es' ? 'Video marcado como visto en este dispositivo.' : 'Video marked watched on this device.', 'success'); render();
+    if (typeof document !== 'undefined') App.goLibrary();
   },
   saveEmailPreference: function (e) {
     e.preventDefault();
@@ -1876,7 +1910,8 @@ if (typeof module !== 'undefined' && module.exports) {
     markVideo: App.markVideo, videoBadge: videoBadge, setLang: App.setLang,
     toggleLang: App.toggleLang, getLang: function () { return lang; }, spanishText: SPANISH_TEXT,
     matchesLocation: matchesLocation, confirmStart: App.confirmStart, setAppStatus: App.setAppStatus,
-    markCatalogVideo: App.markCatalogVideo, badgeCollection: badgeCollection, videoCatalog: VIDEO_CATALOG
+    markCatalogVideo: App.markCatalogVideo, badgeCollection: badgeCollection, videoCatalog: VIDEO_CATALOG,
+    filterVideoCatalog: filterVideoCatalog
   };
 }
 })();

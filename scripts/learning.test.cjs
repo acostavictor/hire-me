@@ -59,3 +59,11 @@ test('language toggle switches in both directions', () => {
   app.toggleLang();
   assert.equal(app.getLang(), 'en');
 });
+
+test('video library filters by bilingual search, topic and saved progress', () => {
+  const worker = { watchedVideos: { floor: '2026-12-05' } };
+  assert.deepEqual(app.filterVideoCatalog(worker, { query: 'excavac' }).map(v => v[0]), ['trench', 'soil']);
+  assert.deepEqual(app.filterVideoCatalog(worker, { category: 'falls', status: 'watched' }).map(v => v[0]), ['floor']);
+  assert.equal(app.filterVideoCatalog(worker, { category: 'falls', status: 'unwatched' }).length, 5);
+  assert.equal(app.filterVideoCatalog(worker, { query: 'nonexistent' }).length, 0);
+});
