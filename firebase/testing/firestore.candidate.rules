@@ -1,5 +1,6 @@
-// Candidate rules for local emulator tests only. DO NOT deploy these rules.
-// They do not yet cover all FastHire features or production abuse controls.
+// Rules for the limited launch candidate. Deploy only with launch.mjs, after
+// reviewing the limited feature set and completing the production smoke test.
+// These do not enable the original browser-local prototype or its features.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -30,15 +31,30 @@ service cloud.firestore {
       allow get: if verified() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
       allow list: if false;
       allow create, update: if owner(userId) &&
-        request.resource.data.keys().hasOnly(['email', 'phone']) &&
-        request.resource.data.keys().hasAll(['email', 'phone']) &&
-        request.resource.data.email is string && request.resource.data.email.size() <= 254 &&
-        request.resource.data.phone is string && request.resource.data.phone.size() <= 40;
+        request.resource.data.keys().hasOnly(['email', 'phone', 'name']) &&
+        request.resource.data.keys().hasAll(['email', 'phone', 'name']) &&
+        request.resource.data.email is string && request.resource.data.email.size() <= 254 && request.resource.data.email == request.auth.token.email &&
+        request.resource.data.phone is string && request.resource.data.phone.size() <= 40 &&
+        request.resource.data.name == ownProfile().name;
+      allow delete: if owner(userId);
+    }
+    match /workerCards/{userId} {
+      allow get, list: if hasRole('employer') || owner(userId);
+      allow create, update: if owner(userId) && hasRole('worker') &&
+        request.resource.data.keys().hasOnly(['name','city','state','zip','trade','available']) &&
+        request.resource.data.keys().hasAll(['name','city','state','zip','trade','available']) &&
+        request.resource.data.name == ownProfile().name && request.resource.data.city == ownProfile().city &&
+        request.resource.data.state == ownProfile().state && request.resource.data.zip == ownProfile().zip && request.resource.data.trade == ownProfile().trade &&
+        request.resource.data.available is bool;
       allow delete: if owner(userId);
     }
     match /jobs/{jobId} {
-      allow get, list: if verified() && (resource.data.status == 'open' || resource.data.employerId == request.auth.uid);
-      allow create: if hasRole('employer') && request.resource.data.keys().hasOnly(['employerId','title','trade','city','state','zip','startDate','workersNeeded','status','createdAt']) &&
+      allow get: if (hasRole('worker') && (resource.data.status == 'open' ||
+        exists(/databases/$(database)/documents/applications/$(jobId + '_' + request.auth.uid)))) ||
+        (hasRole('employer') && resource.data.employerId == request.auth.uid);
+      allow list: if (hasRole('worker') && resource.data.status == 'open') ||
+        (hasRole('employer') && resource.data.employerId == request.auth.uid);
+      allow create: if hasRole('employer') && request.resource.data.keys().hasOnly(['employerId','title','trade','city','state','zip','startDate','workersNeeded','status','createdAt','description','payRate']) &&
         request.resource.data.keys().hasAll(['employerId','title','trade','city','state','zip','startDate','workersNeeded','status','createdAt']) &&
         request.resource.data.employerId == request.auth.uid && request.resource.data.status == 'open' &&
         request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 160 &&
@@ -48,6 +64,8 @@ service cloud.firestore {
         request.resource.data.zip is string && request.resource.data.zip.size() <= 10 &&
         request.resource.data.startDate is string && request.resource.data.startDate.size() == 10 &&
         request.resource.data.workersNeeded is int && request.resource.data.workersNeeded >= 1 && request.resource.data.workersNeeded <= 100 &&
+        (!request.resource.data.keys().hasAny(['description']) || (request.resource.data.description is string && request.resource.data.description.size() <= 2000)) &&
+        (!request.resource.data.keys().hasAny(['payRate']) || (request.resource.data.payRate is number && request.resource.data.payRate > 0 && request.resource.data.payRate <= 1000)) &&
         request.resource.data.createdAt == request.time;
       allow update: if hasRole('employer') && resource.data.employerId == request.auth.uid &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status in ['open','closed','filled'];

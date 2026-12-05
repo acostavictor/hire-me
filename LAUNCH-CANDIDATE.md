@@ -1,0 +1,38 @@
+# Limited Firebase launch candidate
+
+This is a separate, limited release, not an upgrade of the browser-local demo.
+`launch.html`, `launch.mjs`, and `launch.css` are the release UI. A deployment
+bundle uses `launch.html` as `index.html`, includes the existing shared style,
+icons, install script, web manifest, and network-only service worker. The
+prototype `index.html` and `app.js` must not be included in the launch bundle.
+
+Implemented in the candidate: email/password registration and verification,
+profile setup, opt-in worker directory, posting and closing jobs with hourly
+pay, job applications and employer status, worker start confirmation, and
+English/Spanish interface. Contact records are not readable without a verified
+account and profile. The rules permit any such account to get a contact by user
+ID; they do not verify employers, prevent scraping by signed-in users, or
+prevent users sharing contact details themselves. Worker directory listing is
+opt-in and visible to employers. All listed profile data is self-reported.
+
+Not implemented: welcome email, subscription/weekly digest delivery,
+training portal and badges, messages, payments, reviews, maps, precise-radius
+search, employer verification, administrative moderation, self-service account
+deletion, or production backups. Do not imply these features are available.
+Support requests go to support@fasthire.app. Production operating policies,
+privacy notice, moderation, account deletion, abuse/rate controls, recovery and
+billing monitoring need to be established before inviting the public.
+
+`firebase/testing/firestore.candidate.rules` is the rule set tested for this
+limited release. It is NOT the same as `firebase/firestore.rules`, which stays
+deny-all. Emulator tests never alter the live project. Coordinate any production
+rules change with deployment and test using separate worker/employer accounts.
+Publishing the candidate rules changes live access and must be reviewed before
+use. Email verification must be tested with real, user-controlled mailboxes.
+
+On the FastHire cPanel account the domain list displayed document root
+`/home2/acostav/public_html/fasthire` on December 5, 2026. Check it again before
+uploading; never overwrite another domain's files. DNS resolved to the hosting
+server, and HTTPS returned a 403 page while the directory was empty. After
+upload, verify the domain, TLS, JavaScript MIME type and all production flows.
+A real-world launch has not been verified by local emulator tests.

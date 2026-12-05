@@ -1,0 +1,11 @@
+.launch-hero { padding: 2rem 0; }
+.launch-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:1rem; }
+.launch-card { background:#fff; border:1px solid #ddd; border-radius:14px; padding:1.2rem; margin:1rem 0; }
+.launch-card h2, .launch-card h3 { margin-top:0; }
+.launch-form { display:grid; gap:.8rem; max-width:42rem; }
+.launch-form label { display:grid; gap:.25rem; font-weight:600; }
+.launch-form input,.launch-form select,.launch-form textarea { width:100%; padding:.75rem; font-size:1rem; }
+.launch-form .checkbox { display:flex; align-items:flex-start; gap:.6rem; }
+.launch-form .checkbox input { width:auto; margin-top:.3rem; }
+.launch-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem; }
+.launch-status { padding:.9rem; border-radius:8px; background:#eff6ff; margin:1rem 0; }

@@ -9,7 +9,7 @@ const env = await initializeTestEnvironment({
   firestore: { rules: readFileSync(new URL('./firestore.candidate.rules', import.meta.url), 'utf8') }
 });
 after(async () => env.cleanup());
-const verified = id => env.authenticatedContext(id, { email_verified: true }).firestore();
+const verified = id => env.authenticatedContext(id, { email_verified: true, email: id + '@example.test' }).firestore();
 const unverified = id => env.authenticatedContext(id, { email_verified: false }).firestore();
 const profile = role => ({ role, name: 'Demo User', city: 'Orlando', state: 'FL', zip: '32801', trade: 'Painter', alertsEnabled: false });
 const worker = verified('worker-a'), employer = verified('employer-a'), otherEmployer = verified('employer-b');
@@ -29,6 +29,9 @@ test('only the posting employer can create and change a job', async () => {
   await assertFails(setDoc(doc(worker, 'jobs/forged'), jobData()));
   await assertSucceeds(setDoc(doc(employer, 'jobs/job-a'), jobData()));
   await assertSucceeds(getDoc(doc(worker, 'jobs/job-a')));
+  await assertFails(getDoc(doc(otherEmployer, 'jobs/job-a')));
+  await assertSucceeds(setDoc(doc(employer, 'jobs/job-with-pay'), { ...jobData(), description: 'Painting interiors', payRate: 25.5 }));
+  await assertFails(setDoc(doc(employer, 'jobs/job-invalid-pay'), { ...jobData(), description: 'Work', payRate: -1 }));
   await assertFails(updateDoc(doc(otherEmployer, 'jobs/job-a'), { status: 'closed' }));
   await assertFails(updateDoc(doc(employer, 'jobs/job-a'), { employerId: 'employer-b' }));
 });
@@ -45,6 +48,8 @@ test('applications remain private to the worker and hiring employer', async () =
   await assertSucceeds(updateDoc(doc(worker, 'applications/job-a_worker-a'), { startConfirmation: 'confirmed' }));
   await assertFails(updateDoc(doc(employer, 'applications/job-a_worker-a'), { startConfirmation: 'confirmed' }));
   await assertSucceeds(updateDoc(doc(employer, 'applications/job-a_worker-a'), { status: 'declined', startConfirmation: deleteField() }));
+  await assertSucceeds(updateDoc(doc(employer, 'jobs/job-a'), { status: 'closed' }));
+  await assertSucceeds(getDoc(doc(worker, 'jobs/job-a')));
 });
 
 // Exercise the same async client calls against the emulator rules. This stays
@@ -72,11 +77,22 @@ test('candidate client supports the basic hiring flow with isolated queries', as
 
 test('contact records require a verified signed-in account and cannot be listed', async () => {
   const { collection, getDocs } = await import('firebase/firestore');
-  await assertSucceeds(setDoc(doc(worker, 'contacts/worker-a'), { email: 'worker@example.test', phone: '555-0100' }));
+  await assertSucceeds(setDoc(doc(worker, 'contacts/worker-a'), { email: 'worker-a@example.test', phone: '555-0100', name: 'Demo User' }));
+  await assertFails(setDoc(doc(worker, 'contacts/worker-a'), { email: 'spoof@example.test', phone: '', name: 'Demo User' }));
   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'contacts/worker-a')));
   await assertFails(getDoc(doc(unverified('employer-a'), 'contacts/worker-a')));
   await assertFails(getDoc(doc(verified('no-profile'), 'contacts/worker-a')));
   await assertSucceeds(getDoc(doc(employer, 'contacts/worker-a')));
   await assertFails(getDocs(collection(employer, 'contacts')));
-  await assertFails(setDoc(doc(otherEmployer, 'contacts/worker-a'), { email: 'other@example.test', phone: '' }));
+  await assertFails(setDoc(doc(otherEmployer, 'contacts/worker-a'), { email: 'other@example.test', phone: '', name: 'Demo User' }));
+});
+
+test('only employers can search opted-in worker cards and workers own their listing', async () => {
+  const { collection, getDocs, query, where } = await import('firebase/firestore');
+  const card = { name: 'Demo User', city: 'Orlando', state: 'FL', zip: '32801', trade: 'Painter', available: true };
+  await assertSucceeds(setDoc(doc(worker, 'workerCards/worker-a'), card));
+  await assertFails(setDoc(doc(otherEmployer, 'workerCards/worker-a'), card));
+  await assertFails(getDocs(collection(worker, 'workerCards')));
+  await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'workerCards')));
+  await assertSucceeds(getDocs(query(collection(employer, 'workerCards'), where('available', '==', true))));
 });
