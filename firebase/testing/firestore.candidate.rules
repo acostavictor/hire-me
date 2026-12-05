@@ -19,11 +19,12 @@ service cloud.firestore {
         d.fallQuizPassed is bool && d.certificationNote is string && d.certificationNote.size() <= 1000;
     }
     function validProfile(d) {
-      return d.keys().hasOnly(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled', 'secondaryTrades', 'hourlyRate']) &&
+      return d.keys().hasOnly(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled', 'secondaryTrades', 'hourlyRate', 'emailDigestConsentVersion']) &&
         d.keys().hasAll(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled']) &&
         d.role in ['worker', 'employer'] && d.name is string && d.name.size() > 0 && d.name.size() <= 100 &&
         d.city is string && d.city.size() <= 100 && d.state is string && d.state.size() == 2 &&
         d.zip is string && d.zip.size() <= 10 && d.trade is string && d.trade.size() <= 100 && d.alertsEnabled is bool &&
+        (!('emailDigestConsentVersion' in d) || (d.emailDigestConsentVersion in ['', '2026-12'] && (d.emailDigestConsentVersion == '' || d.alertsEnabled == true))) &&
         (!('secondaryTrades' in d) || (d.role == 'worker' && d.secondaryTrades is string && d.secondaryTrades.size() <= 300)) &&
         (!('hourlyRate' in d) || (d.role == 'worker' && (d.hourlyRate == null || (d.hourlyRate is number && d.hourlyRate > 0 && d.hourlyRate <= 1000))));
     }

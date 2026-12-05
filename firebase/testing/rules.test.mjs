@@ -127,3 +127,11 @@ test('learning progress is private and shared only when the worker opts in', asy
   await assertFails(getDocs(collection(employer, 'learningShares')));
   await assertFails(setDoc(doc(worker, 'learningProgress/worker-a'), {...data, watched: ['unknown-video']}));
 });
+
+test('email consent is optional, owner-controlled, and version validated', async () => {
+  await assertSucceeds(updateDoc(doc(worker,'users/worker-a'),{alertsEnabled:true,emailDigestConsentVersion:'2026-12'}));
+  await assertFails(updateDoc(doc(otherEmployer,'users/worker-a'),{alertsEnabled:false,emailDigestConsentVersion:''}));
+  await assertFails(updateDoc(doc(worker,'users/worker-a'),{alertsEnabled:true,emailDigestConsentVersion:'unknown'}));
+  await assertFails(updateDoc(doc(worker,'users/worker-a'),{alertsEnabled:false,emailDigestConsentVersion:'2026-12'}));
+  await assertSucceeds(updateDoc(doc(worker,'users/worker-a'),{alertsEnabled:false,emailDigestConsentVersion:''}));
+});

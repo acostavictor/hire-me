@@ -62,3 +62,9 @@ learning collections.
 The live-candidate worker and employer searches now offer keyword and ZIP-area distance filtering. Distances are approximate straight-line distances based on internal points of 2020 Census ZIP Code Tabulation Areas, from the 2026 Gazetteer file: https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2026.html. Some ZIPs have no corresponding area. Listings without a usable ZIP or coordinates are excluded and counted when radius filtering is applied. The currently published Adzuna feed has no coordinates; future feed refreshes can include them when provided by Adzuna. Jobs without usable location data cannot reliably be included in radius results. Filtering minimum pay applies to FastHire jobs with hourly pay only.
 
 Profiles can save or withdraw an interest in weekly emails through the existing alertsEnabled field, but no weekly email is delivered. A trusted sender with scheduled operation, consent and unsubscribe handling, delivery tracking, abuse protection, and HostGator SMTP configuration must be built and tested before describing alerts as active. This change does not deploy a sender.
+
+## Pending consent and applicant-profile update
+
+The candidate now records explicit opt-in as `emailDigestConsentVersion: 2026-12` alongside `alertsEnabled`; previously saved interest alone is not migrated to consent. Users can clear their choice in the profile. Publish the updated candidate Firestore rules before deploying this UI, or profile saves will be rejected. This does not activate email delivery: the separate digest service still needs its secure runtime, sender, unsubscribe endpoint, scheduler, and end-to-end testing.
+
+An employer reviewing an application can see the worker's wage and secondary trades only if the worker has opted into a discoverable worker card. These fields are self-reported.
