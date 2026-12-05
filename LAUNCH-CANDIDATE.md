@@ -36,3 +36,23 @@ uploading; never overwrite another domain's files. DNS resolved to the hosting
 server, and HTTPS returned a 403 page while the directory was empty. After
 upload, verify the domain, TLS, JavaScript MIME type and all production flows.
 A real-world launch has not been verified by local emulator tests.
+
+## Learning and external jobs update
+
+The follow-up candidate adds free learning content, a four-question practice
+quiz, flashcards, self-reported learning badges, and worker-entered certification
+notes. A worker can opt to share a copy with signed-in verified employer
+accounts; an employer who knows that worker's ID can read the shared copy.
+Video marks and quiz badges are self-reported; these are not OSHA certifications.
+The featured video is embedded; the other catalog entries open OSHA. Only 15
+videos are in this catalog, so milestones above 15 cannot yet be earned.
+Existing prototype progress on other devices is not automatically migrated.
+
+The jobs page reads the Adzuna feed from this repository's main branch and
+shows its last fetched date; GitHub Actions must have valid Adzuna credentials
+and run successfully to refresh it. The page links to other job boards but
+does not import Craigslist or Facebook Marketplace listings.
+
+Deploy the updated Firestore rules and the updated site files together after
+review and testing. The current published rules do not yet permit the new
+learning collections.

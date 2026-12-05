@@ -9,3 +9,5 @@
 .launch-form .checkbox input { width:auto; margin-top:.3rem; }
 .launch-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem; }
 .launch-status { padding:.9rem; border-radius:8px; background:#eff6ff; margin:1rem 0; }
+[data-search][hidden] { display: none !important; }
+.launch-filter { display:block; max-width:32rem; }

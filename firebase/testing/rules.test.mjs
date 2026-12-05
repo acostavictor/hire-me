@@ -96,3 +96,20 @@ test('only employers can search opted-in worker cards and workers own their list
   await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'workerCards')));
   await assertSucceeds(getDocs(query(collection(employer, 'workerCards'), where('available', '==', true))));
 });
+
+test('learning progress is private and shared only when the worker opts in', async () => {
+  const { writeBatch, collection, getDocs } = await import('firebase/firestore');
+  const data = { watched: ['floor', 'roof'], fallQuizPassed: true, certificationNote: 'OSHA 10 (self-reported)' };
+  await assertSucceeds(setDoc(doc(worker, 'learningProgress/worker-a'), data));
+  await assertFails(getDoc(doc(otherEmployer, 'learningProgress/worker-a')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'learningShares/worker-a')));
+  await assertFails(setDoc(doc(otherEmployer, 'learningShares/worker-a'), data));
+  await assertFails(setDoc(doc(worker, 'learningShares/worker-a'), {...data, fallQuizPassed: false}));
+  const batch = writeBatch(worker);
+  batch.set(doc(worker, 'learningProgress/worker-a'), data);
+  batch.set(doc(worker, 'learningShares/worker-a'), data);
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(employer, 'learningShares/worker-a')));
+  await assertFails(getDocs(collection(employer, 'learningShares')));
+  await assertFails(setDoc(doc(worker, 'learningProgress/worker-a'), {...data, watched: ['unknown-video']}));
+});

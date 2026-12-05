@@ -11,6 +11,13 @@ service cloud.firestore {
     function ownProfile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function hasRole(role) { return verified() && ownProfile().role == role; }
     function job(jobId) { return get(/databases/$(database)/documents/jobs/$(jobId)).data; }
+    function validLearning(d) {
+      return d.keys().hasOnly(['watched','fallQuizPassed','certificationNote']) &&
+        d.keys().hasAll(['watched','fallQuizPassed','certificationNote']) &&
+        d.watched is list && d.watched.size() <= 15 &&
+        d.watched.hasOnly(['floor','skylight','scaffold','bridge','roof','leadingEdge','cables','stone','backover','crane','carbon','trench','soil','powercrane','powerladder']) &&
+        d.fallQuizPassed is bool && d.certificationNote is string && d.certificationNote.size() <= 1000;
+    }
     function validProfile(d) {
       return d.keys().hasOnly(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled']) &&
         d.keys().hasAll(['role', 'name', 'city', 'state', 'zip', 'trade', 'alertsEnabled']) &&
@@ -47,6 +54,19 @@ service cloud.firestore {
         request.resource.data.state == ownProfile().state && request.resource.data.zip == ownProfile().zip && request.resource.data.trade == ownProfile().trade &&
         request.resource.data.available is bool;
       allow delete: if owner(userId);
+    }
+    // Worker-controlled sharing; all badges and certifications are self-reported.
+    match /learningProgress/{userId} {
+      allow get: if owner(userId) && hasRole('worker');
+      allow list, delete: if false;
+      allow create, update: if owner(userId) && hasRole('worker') && validLearning(request.resource.data);
+    }
+    match /learningShares/{userId} {
+      allow get: if owner(userId) || hasRole('employer');
+      allow list: if false;
+      allow create, update: if owner(userId) && hasRole('worker') && validLearning(request.resource.data) &&
+        request.resource.data == getAfter(/databases/$(database)/documents/learningProgress/$(userId)).data;
+      allow delete: if owner(userId) && hasRole('worker');
     }
     match /jobs/{jobId} {
       allow get: if (hasRole('worker') && (resource.data.status == 'open' ||
