@@ -114,6 +114,8 @@ export function normalizeJob(result, trade) {
     city: loc.city,
     state: loc.state,
     zip: '',
+    latitude: typeof result.latitude === 'number' && result.latitude >= -90 && result.latitude <= 90 ? result.latitude : null,
+    longitude: typeof result.longitude === 'number' && result.longitude >= -180 && result.longitude <= 180 ? result.longitude : null,
     startDate: '',
     duration: '',
     payRate: null,

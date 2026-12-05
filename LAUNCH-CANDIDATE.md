@@ -56,3 +56,9 @@ does not import Craigslist or Facebook Marketplace listings.
 Deploy the updated Firestore rules and the updated site files together after
 review and testing. The current published rules do not yet permit the new
 learning collections.
+
+## Search and notification preferences
+
+The live-candidate worker and employer searches now offer keyword and ZIP-area distance filtering. Distances are approximate straight-line distances based on internal points of 2020 Census ZIP Code Tabulation Areas, from the 2026 Gazetteer file: https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2026.html. Some ZIPs have no corresponding area. Listings without a usable ZIP or coordinates are excluded and counted when radius filtering is applied. The currently published Adzuna feed has no coordinates; future feed refreshes can include them when provided by Adzuna. Jobs without usable location data cannot reliably be included in radius results. Filtering minimum pay applies to FastHire jobs with hourly pay only.
+
+Profiles can save or withdraw an interest in weekly emails through the existing alertsEnabled field, but no weekly email is delivered. A trusted sender with scheduled operation, consent and unsubscribe handling, delivery tracking, abuse protection, and HostGator SMTP configuration must be built and tested before describing alerts as active. This change does not deploy a sender.
