@@ -1,3 +1,4 @@
+import { phoneLinks } from './phone-links.mjs';
 import { shareUrl } from './share-job.mjs';
 import { adzunaPay, adzunaLocation, adzunaSummary } from './adzuna-display.mjs?v=20261205-clean';
 import { testingWorkers } from './testing-workers.mjs';
@@ -176,7 +177,7 @@ async function applyPage(id) {
   if(profile.role!=='worker') return url('#/');
   const snap = await getDoc(ref('jobs',id)); if(!snap.exists() || snap.data().status!=='open') return page(T('Job unavailable','Empleo no disponible'),'');
   const j=snap.data(); const existing=await getDoc(ref('applications',`${id}_${user().uid}`)).catch(()=>null);
-  let contact=''; try { const c=await getDoc(ref('contacts',j.employerId)); if(c.exists()) contact=`<p>${T('Employer contact','Contacto del empleador')}: ${escape(c.data().name)} · ${escape(c.data().email)} ${escape(c.data().phone)}</p>`; } catch (_) {}
+  let contact=''; try { const c=await getDoc(ref('contacts',j.employerId)); if(c.exists()) {const details=c.data(),phone=phoneLinks(details.phone);contact=`<section class="launch-card"><h2>${T('Employer contact','Contacto del empleador')}</h2><p>${escape(details.name)}${details.email?' · '+escape(details.email):''}</p>${phone?`<p><strong>${T('Phone','Teléfono')}:</strong> ${phone.number?`<a href="tel:${escape(phone.number)}">${escape(phone.display)}</a>`:escape(phone.display)}</p>${phone.number?`<div class="launch-actions"><a class="btn secondary" href="tel:${escape(phone.number)}">${T('Call','Llamar')}</a><a class="btn ghost" href="sms:${escape(phone.number)}">${T('Text','Enviar mensaje de texto')}</a></div>`:''}`:''}</section>`; } } catch (_) {}
   page(escape(j.title),card(`<p>${escape(j.trade)} · ${escape(j.city)}, ${escape(j.state)} · ${escape(j.startDate)}</p>${j.payRate ? `<p>$${escape(j.payRate)} / ${T('hour','hora')}</p>` : ''}${j.description ? `<p>${escape(j.description)}</p>` : ''}${shareActions(fastHireJobLink(id),j.title)}${contact}${existing?.exists() ? `<p>${T('You have already applied.','Ya has solicitado este empleo.')}</p>` : `<form class="launch-form" data-form="apply" data-id="${escape(id)}" data-employer="${escape(j.employerId)}"><label>${T('Message to employer','Mensaje al empleador')}<textarea name="message" maxlength="2000"></textarea></label>${button(T('Apply','Solicitar'))}</form>`}`));
 }
 async function workersPage() {
