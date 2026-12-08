@@ -1,9 +1,11 @@
-import { collection, doc, getDoc, getDocs, addDoc, query, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { collection, doc, getDoc, getDocs, addDoc, query, where, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 // Conversations are scoped to an application; the matching rules restrict
 // reads and writes to that application's worker and hiring employer.
 export function createMessaging({ db, user, profile, page, T, escape }) {
-  let sending = false;
+  let sending = false, stopThread = null;
+  function leaveThread() { if(stopThread) {stopThread(); stopThread=null;} }
+  window.addEventListener("hashchange",leaveThread);
   const text = (en, es) => T(en, es);
   const card = body => `<section class="launch-card">${body}</section>`;
 
@@ -33,11 +35,14 @@ export function createMessaging({ db, user, profile, page, T, escape }) {
       page(text('Conversation unavailable', 'Conversación no disponible'), `<a href="#/messages">${text('Back to messages', 'Volver a mensajes')}</a>`);
       return;
     }
-    const snapshots = await getDocs(collection(db, 'applications', applicationId, 'messages'));
-    const messages = snapshots.docs.map(item => ({ id: item.id, ...item.data() }));
-    messages.sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0) || a.id.localeCompare(b.id));
-    const content = messages.map(message => card(`<strong>${message.senderId === current.uid ? text('You', 'Tú') : text('Other participant', 'Otra persona')}</strong><p class="message-text">${escape(message.text)}</p>`)).join('');
-    page(text('Conversation', 'Conversación'), `<p><a href="#/messages">← ${text('All messages', 'Todos los mensajes')}</a></p>${content || card(`<p>${text('Start the conversation below.', 'Inicia la conversación abajo.')}</p>`)}<form class="launch-card launch-form" data-message-form data-application-id="${escape(applicationId)}"><label>${text('Your message', 'Tu mensaje')}<textarea name="text" required maxlength="2000" rows="4"></textarea></label><button class="btn" type="submit">${text('Send message', 'Enviar mensaje')}</button><p data-message-status role="status"></p></form>`);
+    leaveThread();
+    page(text('Conversation', 'Conversación'), `<p><a href="#/messages">← ${text('All messages', 'Todos los mensajes')}</a></p><div data-message-list role="log" aria-live="polite"><p>${text('Loading messages…','Cargando mensajes…')}</p></div><form class="launch-card launch-form" data-message-form data-application-id="${escape(applicationId)}"><label>${text('Your message', 'Tu mensaje')}<textarea name="text" required maxlength="2000" rows="4"></textarea></label><button class="btn" type="submit">${text('Send message', 'Enviar mensaje')}</button><p data-message-status role="status"></p></form>`);
+    stopThread=onSnapshot(collection(db,'applications',applicationId,'messages'),snapshots=>{
+      const target=document.querySelector('[data-message-list]');if(!target)return;
+      const messages=snapshots.docs.map(item=>({id:item.id,...item.data()}));
+      messages.sort((a,b)=>(a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0)||a.id.localeCompare(b.id));
+      target.innerHTML=messages.map(message=>card(`<strong>${message.senderId===current.uid?text('You','Tú'):text('Other participant','Otra persona')}</strong><p class="message-text">${escape(message.text)}</p>`)).join('')||card(`<p>${text('Start the conversation below.','Inicia la conversación abajo.')}</p>`);
+    },()=>{const target=document.querySelector('[data-message-list]');if(target)target.textContent=text('Could not load messages.','No se pudieron cargar los mensajes.');});
   }
 
   document.addEventListener('submit', async event => {
@@ -52,7 +57,7 @@ export function createMessaging({ db, user, profile, page, T, escape }) {
     send.disabled = true;
     try {
       await addDoc(collection(db, 'applications', form.dataset.applicationId, 'messages'), { senderId: user().uid, text: content, createdAt: serverTimestamp() });
-      if (location.hash === `#/messages/${encodeURIComponent(form.dataset.applicationId)}`) await showThread(form.dataset.applicationId);
+      form.reset(); status.textContent = text('Message sent.', 'Mensaje enviado.'); send.disabled = false;
     } catch (_) {
       status.textContent = text('Could not send your message. Please try again.', 'No se pudo enviar tu mensaje. Inténtalo de nuevo.');
       send.disabled = false;
