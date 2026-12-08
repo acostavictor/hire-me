@@ -148,7 +148,8 @@ async function externalJobs() {
   } catch(_) {return {jobs:[],updated:'',unavailable:true};}
 }
 function shareActions(link,title) {
-  return `<div class="launch-actions"><button type="button" class="btn secondary" data-action="share-job" data-link="${escape(link)}" data-title="${escape(title)}">${T('Share job','Compartir empleo')}</button><button type="button" class="btn ghost" data-action="copy-job" data-link="${escape(link)}">${T('Copy link','Copiar enlace')}</button><span role="status" aria-live="polite" data-share-status></span></div>`;
+  const share=T('Share job','Compartir empleo'), copy=T('Copy link','Copiar enlace');
+  return `<div class="launch-actions share-actions"><button type="button" class="share-icon" data-action="share-job" data-link="${escape(link)}" data-title="${escape(title)}" aria-label="${share}" title="${share}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button><button type="button" class="share-icon" data-action="copy-job" data-link="${escape(link)}" aria-label="${copy}" title="${copy}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg></button><span role="status" aria-live="polite" data-share-status></span></div>`;
 }
 function fastHireJobLink(id) {return shareUrl(id,location.origin,location.pathname);}
 function adzunaCard(j, publicView=false) {
