@@ -844,13 +844,14 @@ function cityOptions() {
    payRate. External jobs only have the salary as listed on Adzuna, usually
    annual, so show that figure with /yr and never as an hourly rate. */
 function payDisplay(j) {
-  if (!j.external) return money(j.payRate) + '/hr';
-  var unit = j.salaryType === 'annual' ? '/yr' : (j.salaryType === 'hourly' ? '/hr' : '');
-  if (typeof j.salaryMin === 'number' && typeof j.salaryMax === 'number' && j.salaryMax > j.salaryMin) {
-    return money(j.salaryMin) + ' - ' + money(j.salaryMax) + unit;
+  var min = j.external ? j.salaryMin : j.payRate;
+  var max = j.external ? j.salaryMax : undefined;
+  var unit = !j.external || j.salaryType === 'hourly' ? '/hr' : (j.salaryType === 'annual' ? '/yr' : '');
+  if (typeof min === 'number' && typeof max === 'number' && max > min) {
+    return money(min) + ' - ' + money(max) + unit;
   }
-  if (typeof j.salaryMin === 'number' && j.salaryMin > 0) return 'From ' + money(j.salaryMin) + unit;
-  if (typeof j.salaryMax === 'number' && j.salaryMax > 0) return 'Up to ' + money(j.salaryMax) + unit;
+  if (typeof min === 'number' && min > 0) return 'From ' + money(min) + unit;
+  if (typeof max === 'number' && max > 0) return 'Up to ' + money(max) + unit;
   return 'Pay not listed';
 }
 function jobCard(j) {
